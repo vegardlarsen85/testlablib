@@ -881,7 +881,12 @@ class _StreamFunctions:
         if LiquidProfile is None:
             LiquidProfile = deepcopy(LiquidStreamIn)
         LiquidProfile.temp_K = np.broadcast_to(array=LiquidStreamIn.temp_K[None, :], shape=(num_of_heights, num_of_samples)).copy()
-        LiquidProfile.flow_kg_h = np.broadcast_to(array=LiquidStreamIn.flow_kg_h[None, :], shape=(num_of_heights, num_of_samples)).copy()
+
+        if LiquidStreamIn.liquid_type == "stream":
+            LiquidProfile.flow_kg_h = np.broadcast_to(array=LiquidStreamIn.flow_kg_h[None, :], shape=(num_of_heights, num_of_samples)).copy()
+        if LiquidStreamIn.liquid_type == "bulk":
+            LiquidProfile.quantum_kg = np.broadcast_to(array=LiquidStreamIn.quantum_kg[None, :], shape=(num_of_heights, num_of_samples)).copy()
+
         for id in LiquidProfile.specie.keys():
             LiquidProfile.specie[id]["Mass Fraction"] = np.broadcast_to(array=LiquidStreamIn.specie[id]["Mass Fraction"][None, :], shape=(num_of_heights, num_of_samples)).copy()
         for id in LiquidProfile.info.keys():
@@ -908,7 +913,12 @@ class _StreamFunctions:
         if LiquidStreamOut is None:
             LiquidStreamOut = deepcopy(LiquidStreamProfile)
         LiquidStreamOut.temp_K = LiquidStreamProfile.temp_K[height_index, :]
-        LiquidStreamOut.flow_kg_h = LiquidStreamProfile.flow_kg_h[height_index, :]
+
+        if LiquidStreamOut.liquid_type == "stream":
+            LiquidStreamOut.flow_kg_h = LiquidStreamProfile.flow_kg_h[height_index, :]
+        if LiquidStreamOut.liquid_type == "bulk":
+            LiquidStreamOut.quantum_kg = LiquidStreamProfile.quantum_kg[height_index, :]
+
         for id in LiquidStreamOut.specie.keys():
             LiquidStreamOut.specie[id]["Mass Fraction"] = LiquidStreamProfile.specie[id]["Mass Fraction"][height_index, :]
         for id in LiquidStreamOut.info.keys():
@@ -2516,6 +2526,7 @@ class LiquidStream(_Liquid):
     def __init__(self, solvent_id):
         super().__init__(solvent_id)
         self.flow_kg_h = None
+        self.liquid_type = "stream"
 
     def set_solution_flow_kg_h(self, value):
         self.flow_kg_h = value.astype(np.float64)
@@ -2534,6 +2545,111 @@ class LiquidStream(_Liquid):
 
     def get_specie_flow_kmol_h(self, id):
         return self.get_specie_molarity_kmol_m3(id=id) * self.get_solution_flow_m3_h()
+
+
+class LiquidBulk(_Liquid):
+
+    def __init__(self, solvent_id):
+        super().__init__(solvent_id)
+        self.quantum_kg = None
+        self.liquid_type = "bulk"
+
+    def set_solution_quantum_kg(self, value):
+        self.quantum_kg = value.astype(np.float64)
+
+    def get_solution_quantum_kg(self):
+        return self.quantum_kg
+
+    def get_solution_quantum_m3(self):
+        return self.get_solution_quantum_kg() / self.get_solution_density_kg_m3()
+
+    def get_solution_quantum_kmol(self):
+        return self.get_solution_molarity_kmol_m3() * self.get_solution_quantum_m3()
+
+    def get_specie_quantum_kg(self, id):
+        return self.get_specie_mass_fraction(id=id) * self.get_solution_quantum_kg()
+
+    def get_specie_quantum_kmol(self, id):
+        return self.get_specie_molarity_kmol_m3(id=id) * self.get_solution_quantum_m3()
+
+
+class LiquidBulkLog(_StreamFunctions):
+
+    def __init__(self, LiquidBulkIn):
+        self.LiquidBulk = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=LiquidBulkIn, num_of_heights=1)
+
+    def append(self, LiquidBulkIn):
+        self.LiquidBulk.temp_K = np.vstack((self.LiquidBulk.temp_K, LiquidBulkIn.temp_K))
+        self.LiquidBulk.quantum_kg = np.vstack((self.LiquidBulk.quantum_kg, LiquidBulkIn.quantum_kg))
+        for id in self.LiquidBulk.specie.keys():
+            self.LiquidBulk.specie[id]["Mass Fraction"] = np.vstack((self.LiquidBulk.specie[id]["Mass Fraction"], LiquidBulkIn.specie[id]["Mass Fraction"]))
+        for id in self.LiquidBulk.info.keys():
+            self.LiquidBulk.info[id] = np.vstack((self.LiquidBulk.info[id], LiquidBulkIn.info[id]))
+
+
+
+
+def LiquidStream_to_LiquidBulk(LiquidStreamIn, quantity_kg):
+
+    bulk = LiquidBulk(solvent_id=LiquidStreamIn.solvent_id)
+
+    bulk.liquid_type = "bulk"
+    bulk.info = LiquidStreamIn.info
+    bulk.function = LiquidStreamIn.function
+
+    bulk.specie = LiquidStreamIn.specie
+    bulk.rxn_insta = LiquidStreamIn.rxn_insta
+    bulk.rxn_reversible = LiquidStreamIn.rxn_reversible
+    bulk.vapor_pressure_bara = LiquidStreamIn.vapor_pressure_bara
+
+    bulk.num_of_species = LiquidStreamIn.num_of_species
+    bulk.num_of_rxn_insta = LiquidStreamIn.num_of_rxn_insta
+    bulk.num_of_rxn_reversible = LiquidStreamIn.num_of_rxn_reversible
+    bulk.num_of_vapor_pressure_bara = LiquidStreamIn.num_of_vapor_pressure_bara
+
+    bulk.temp_K = LiquidStreamIn.temp_K
+    bulk.set_solution_quantum_kg(value=quantity_kg)
+
+    bulk.density_kg_m3 = LiquidStreamIn.density_kg_m3
+    bulk.heat_capacity_kJ_kgK = LiquidStreamIn.heat_capacity_kJ_kgK
+    bulk.viscosity_Pas = LiquidStreamIn.viscosity_Pas
+    bulk.thermal_conductivity_kW_mK = LiquidStreamIn.thermal_conductivity_kW_mK
+    bulk.activity_coefficient = LiquidStreamIn.activity_coefficient
+    bulk.diffusivity_m2_s = LiquidStreamIn.diffusivity_m2_s
+    bulk.surface_tension_N_m = LiquidStreamIn.surface_tension_N_m
+
+    return bulk
+
+
+def LiquidBulk_to_LiquidStream(LiquidBulkIn, flow_kg_h):
+    stream = LiquidStream(solvent_id=LiquidBulkIn.solvent_id)
+
+    stream.liquid_type = "stream"
+    stream.info = LiquidBulkIn.info
+    stream.function = LiquidBulkIn.function
+
+    stream.specie = LiquidBulkIn.specie
+    stream.rxn_insta = LiquidBulkIn.rxn_insta
+    stream.rxn_reversible = LiquidBulkIn.rxn_reversible
+    stream.vapor_pressure_bara = LiquidBulkIn.vapor_pressure_bara
+
+    stream.num_of_species = LiquidBulkIn.num_of_species
+    stream.num_of_rxn_insta = LiquidBulkIn.num_of_rxn_insta
+    stream.num_of_rxn_reversible = LiquidBulkIn.num_of_rxn_reversible
+    stream.num_of_vapor_pressure_bara = LiquidBulkIn.num_of_vapor_pressure_bara
+
+    stream.temp_K = LiquidBulkIn.temp_K
+    stream.set_solution_flow_kg_h(value=flow_kg_h)
+
+    stream.density_kg_m3 = LiquidBulkIn.density_kg_m3
+    stream.heat_capacity_kJ_kgK = LiquidBulkIn.heat_capacity_kJ_kgK
+    stream.viscosity_Pas = LiquidBulkIn.viscosity_Pas
+    stream.thermal_conductivity_kW_mK = LiquidBulkIn.thermal_conductivity_kW_mK
+    stream.activity_coefficient = LiquidBulkIn.activity_coefficient
+    stream.diffusivity_m2_s = LiquidBulkIn.diffusivity_m2_s
+    stream.surface_tension_N_m = LiquidBulkIn.surface_tension_N_m
+
+    return stream
 
 
 def LiquidStreamSum(streams):
@@ -4079,6 +4195,133 @@ class LiquidPFR_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _Stream
         return self.LiquidStreamOut
 
 
+class LiquidCSTR_Isothermal_Dynamic(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
+
+    def __init__(self):
+        self.info = {}
+        self.firstscan = True
+        self.equilibrium_liquid_inlet = LiquidEquilibrium_Isothermal()
+        self.equilibrium_liquid_outlet = LiquidEquilibrium_Isothermal()
+
+    def react(self, LiquidBulkInit, LiquidStreamIn, flow_out_kg_h, step_size_tot_s, step_size_s, lr=0.25):
+
+        # Step Size of Integrator
+        self.duration_s = np.array([0, step_size_tot_s])
+        self.step_size_s = step_size_s
+
+        # Only Strictly Positive Mass Fractions Allowed
+        for id in LiquidBulkInit.specie.keys():
+            LiquidBulkInit.specie[id]["Mass Fraction"] = np.maximum(LiquidBulkInit.specie[id]["Mass Fraction"], 10 ** (-18))
+        LiquidBulkInit.normalize_mass_fractions()
+
+        # Process Liquid Inlet Stream
+        self.LiquidBulkInit = self.equilibrium_liquid_inlet.react(LiquidBulkInit, lr=lr)
+
+        if self.firstscan:
+            self.M_liq = np.zeros(shape=(LiquidBulkInit.num_of_species,))
+            for i, id in enumerate(LiquidBulkInit.specie.keys()):
+                self.M_liq[i] = LiquidBulkInit.get_specie_molar_mass_kg_kmol(id)
+            self.matrix_liq = self.__get_the_matrix__(LiquidStreamIn=LiquidBulkInit, liq_rxn_insta=True)
+            self.firstscan = False
+
+        # Initiate as Inlet
+        self.LiquidBulk = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=self.LiquidBulkInit, num_of_heights=1)
+        self.LP = deepcopy(self.LiquidBulk)
+        self.t = 0
+        self.LP.duration_s = [self.t]
+
+        self.LiquidStreamIn = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=LiquidStreamIn, num_of_heights=1)
+
+        while self.t < self.duration_s[-1]:
+
+            m_liq_tot = self.LiquidBulk.get_solution_quantum_kg()
+            w_liq = self.LiquidBulk.__mass_fractions_dic2vec__()
+            m_liq = w_liq * m_liq_tot[:, :, None]
+            cp_liq = self.LiquidBulk.get_solution_heat_capacity_kJ_kgK()
+
+            # Calculate Rate-Reactions in Liquid Phase
+            # [r] = [kmol/m3.s]
+            r_liq = self.LiquidBulk.get_rxn_reversible_rate_kmol_m3s_as_specie_vector()
+
+            # Differential Equations (dm/dz)
+            rho = self.LiquidBulk.get_solution_density_kg_m3()
+
+            dm_liq__dt = (m_liq_tot[:,:,None] / rho[:,:,None]) * self.M_liq[None, None, :] * r_liq + (self.LiquidStreamIn.get_solution_flow_kg_h()[:,:,None] / 3600) * self.LiquidStreamIn.__mass_fractions_dic2vec__() - w_liq * (flow_out_kg_h[None,:,None]/3600)
+            dm_liq_tot__dt = np.sum(dm_liq__dt, axis=2, keepdims=False)
+
+            # Sensitivity in Liquid Phase (dmdB, dmdT)
+            m_liq_broadcast = np.broadcast_to(array=m_liq[:, :, :, None], shape=(m_liq.shape[0], m_liq.shape[1], m_liq.shape[2], m_liq.shape[2]))
+            dw_liq__dm_liq = - np.einsum("zsmn,zs->zsmn", m_liq_broadcast, 1 / m_liq_tot ** 2) + np.einsum("vw,zs->zsvw", np.eye(N=self.LiquidBulk.num_of_species), 1 / m_liq_tot)
+            df1__dw_liq = self.__get_LiquidEquilibrium_dfdw_rxn_insta_loq__(self.LiquidBulk)
+            df1__dm_liq = np.einsum("zsfw,zswv->zsfv", df1__dw_liq, dw_liq__dm_liq)
+            df2__dm_liq = np.broadcast_to(array=self.matrix_liq["A"][None, None, :, :], shape=(self.LiquidBulk.temp_K.shape[0], self.LiquidBulk.temp_K.shape[1], self.matrix_liq["A"].shape[0], self.matrix_liq["A"].shape[1])).copy()
+            df__dm_liq = np.concatenate((df1__dm_liq, df2__dm_liq), axis=2)
+            H = np.linalg.inv(df__dm_liq)
+            dm_liq__dB = H[:, :, :, self.LiquidBulk.num_of_rxn_insta::]
+
+            # Change in "B-Vector" for Liquid Phase
+            dB__dt = np.einsum("bw,zsw->zsb", self.matrix_liq["A"], dm_liq__dt)
+
+            # Change in Flow wrt Position after Equilibrium Constraints is taken into Consideration
+            dm_liq__dt = np.einsum("zswb,zsb->zsw", dm_liq__dB, dB__dt)
+
+            # Calculate Step Size
+            with np.errstate(divide='ignore', invalid='ignore'):
+                dt_max_01 = 0.1 * np.min(np.nan_to_num(m_liq / np.abs(dm_liq__dt), nan=np.inf, posinf=np.inf, neginf=np.inf))
+            dt_max_03 = self.duration_s[-1] - self.t
+            dt = np.min(a=[dt_max_01, dt_max_03, self.step_size_s])
+
+            # Integrate
+            dm_liq = dm_liq__dt * dt
+            dm_liq_tot = np.sum(dm_liq, axis=2, keepdims=False)
+            w_liq_new = (m_liq + dm_liq) / (m_liq_tot + dm_liq_tot)[:, :, None]
+
+            self.LiquidBulk.quantum_kg = self.LiquidBulk.quantum_kg + dm_liq_tot
+            self.LiquidBulk.__mass_fractions_vec2dic__(w=w_liq_new)
+
+            self.t = self.t + dt
+
+            # Perform One Single (Isothermal) Equilibrium Step for the sake of Numerical Stability........
+            w = self.LiquidBulk.__mass_fractions_dic2vec__()
+            Kw = self.__get_LiquidEquilibrium_Kw__(self.LiquidBulk)
+            f = self.__get_LiquidEquilibrium_f_rxn_insta_log__(self.LiquidBulk, Kw)
+            dfdw = self.__get_LiquidEquilibrium_dfdw_rxn_insta_loq__(self.LiquidBulk)
+            dfdr = np.einsum("zsrc,cq->zsrq", dfdw, self.equilibrium_liquid_inlet.matrix["R"])
+            # dr_newton = - np.linalg.solve(dfdr, f)
+            dr_newton = - np.einsum("zscd,zsd->zsc", np.linalg.pinv(dfdr), f)
+            dw_newton = np.einsum("ij,zsj->zsi", self.equilibrium_liquid_inlet.matrix["R"], dr_newton)
+            dw = lr * dw_newton
+            with np.errstate(divide='ignore', invalid='ignore'):
+                tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
+            tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
+            tau = tau * (w > 0) + 1.0 * (w <= 0)
+            tau = np.min(tau, axis=1, keepdims=True)
+            w = w + dw * tau
+            self.LiquidBulk.__mass_fractions_vec2dic__(np.maximum(w, 10 ** (-18)))
+
+
+            # Append to Profile
+            self.LP.temp_K = np.vstack((self.LP.temp_K, self.LiquidBulk.temp_K))
+            self.LP.quantum_kg = np.vstack((self.LP.quantum_kg, self.LiquidBulk.quantum_kg))
+            for id in self.LiquidBulk.specie.keys():
+                self.LP.specie[id]["Mass Fraction"] = np.vstack((self.LP.specie[id]["Mass Fraction"], self.LiquidBulk.specie[id]["Mass Fraction"]))
+            for id in self.LiquidBulk.info.keys():
+                self.LP.info[id] = np.vstack((self.LP.info[id], self.LiquidBulk.info[id]))
+            self.LP.duration_s.append(self.t)
+
+        # From List to Numpy Array
+        self.LP.duration_s = np.array(self.LP.duration_s)
+
+        # Return Result
+        self.LiquidBulkEnd = self.__get_slice_from_LiquidProfile__(LiquidStreamProfile=self.LiquidBulk, height_index=0, LiquidStreamOut=self.LiquidBulk)
+        self.LiquidBulk = deepcopy(self.LP)
+        del self.LP
+
+        LiquidStreamOut = LiquidBulk_to_LiquidStream(LiquidBulkIn=self.LiquidBulkEnd, flow_kg_h=flow_out_kg_h)
+
+        return self.LiquidBulkEnd, LiquidStreamOut
+
+
 # ---------------------------------------------------------------------------------------
 
 
@@ -5498,7 +5741,6 @@ class Column_StructuredPacking_CoCurrent(GasLiquidContactor_PFR_CoCurrent):
 
 # ---------------------------------------------------------------------------------------
 
-
 class _Recycle_Bin:
 
 
@@ -5914,94 +6156,7 @@ class _Recycle_Bin:
             return self.get_specie_quantum_kmol(id=id) * self.get_specie_molar_mass_kg_kmol(id=id)
 
 
-    def LiquidStream_to_LiquidBulk(LiquidStreamIn, quantity_kg):
 
-        bulk = LiquidBulk(stream_id=LiquidStreamIn.id, solvent_id=LiquidStreamIn.solvent_id)
-
-        bulk.info = LiquidStreamIn.info
-        bulk.function = LiquidStreamIn.function
-
-        bulk.specie = LiquidStreamIn.specie
-        bulk.rxn_insta = LiquidStreamIn.rxn_insta
-        bulk.rxn_reversible = LiquidStreamIn.rxn_reversible
-        bulk.rxn_irreversible = LiquidStreamIn.rxn_irreversible
-        bulk.vapor_pressure_bara = LiquidStreamIn.vapor_pressure_bara
-
-        bulk.num_of_species = LiquidStreamIn.num_of_species
-        bulk.num_of_rxn_insta = LiquidStreamIn.num_of_rxn_insta
-        bulk.num_of_rxn_reversible = LiquidStreamIn.num_of_rxn_reversible
-        bulk.num_of_rxn_irreversible = LiquidStreamIn.num_of_rxn_irreversible
-        bulk.num_of_vapor_pressure_bara = LiquidStreamIn.num_of_vapor_pressure_bara
-
-        bulk.temp_K = LiquidStreamIn.temp_K
-        bulk.set_solution_quantum_kg(value=quantity_kg)
-
-        bulk.density_kg_m3 = LiquidStreamIn.density_kg_m3
-        bulk.heat_capacity_kJ_kgK = LiquidStreamIn.heat_capacity_kJ_kgK
-        bulk.viscosity_Pas = LiquidStreamIn.viscosity_Pas
-        bulk.thermal_conductivity_kW_mK = LiquidStreamIn.thermal_conductivity_kW_mK
-        bulk.activity_coefficient = LiquidStreamIn.activity_coefficient
-        bulk.diffusivity_m2_s = LiquidStreamIn.diffusivity_m2_s
-        bulk.surface_tension_N_m = LiquidStreamIn.surface_tension_N_m
-
-        return bulk
-
-
-    def LiquidBulk_to_LiquidStream(LiquidBulkIn, flow_kg_h):
-        stream = LiquidStream(stream_id=LiquidBulkIn.id, solvent_id=LiquidBulkIn.solvent_id)
-
-        stream.info = LiquidBulkIn.info
-        stream.function = LiquidBulkIn.function
-
-        stream.specie = LiquidBulkIn.specie
-        stream.rxn_insta = LiquidBulkIn.rxn_insta
-        stream.rxn_reversible = LiquidBulkIn.rxn_reversible
-        stream.rxn_irreversible = LiquidBulkIn.rxn_irreversible
-        stream.vapor_pressure_bara = LiquidBulkIn.vapor_pressure_bara
-
-        stream.num_of_species = LiquidBulkIn.num_of_species
-        stream.num_of_rxn_insta = LiquidBulkIn.num_of_rxn_insta
-        stream.num_of_rxn_reversible = LiquidBulkIn.num_of_rxn_reversible
-        stream.num_of_rxn_irreversible = LiquidBulkIn.num_of_rxn_irreversible
-        stream.num_of_vapor_pressure_bara = LiquidBulkIn.num_of_vapor_pressure_bara
-
-        stream.temp_K = LiquidBulkIn.temp_K
-        stream.set_solution_flow_kg_h(value=flow_kg_h)
-
-        stream.density_kg_m3 = LiquidBulkIn.density_kg_m3
-        stream.heat_capacity_kJ_kgK = LiquidBulkIn.heat_capacity_kJ_kgK
-        stream.viscosity_Pas = LiquidBulkIn.viscosity_Pas
-        stream.thermal_conductivity_kW_mK = LiquidBulkIn.thermal_conductivity_kW_mK
-        stream.activity_coefficient = LiquidBulkIn.activity_coefficient
-        stream.diffusivity_m2_s = LiquidBulkIn.diffusivity_m2_s
-        stream.surface_tension_N_m = LiquidBulkIn.surface_tension_N_m
-
-        return stream
-
-
-    class LiquidBulk(_Liquid):
-
-        def __init__(self, stream_id, solvent_id):
-            super().__init__(stream_id, solvent_id)
-            self.quantum_kg = None
-
-        def set_solution_quantum_kg(self, value):
-            self.quantum_kg = value.astype(np.float64)
-
-        def get_solution_quantum_kg(self):
-            return self.quantum_kg
-
-        def get_solution_quantum_m3(self):
-            return self.get_solution_quantum_kg() / self.get_solution_density_kg_m3()
-
-        def get_solution_quantum_kmol(self):
-            return self.get_solution_molarity_kmol_m3() * self.get_solution_quantum_m3()
-
-        def get_specie_quantum_kg(self, id):
-            return self.get_specie_mass_fraction(id=id) * self.get_solution_quantum_kg()
-
-        def get_specie_quantum_kmol(self, id):
-            return self.get_specie_molarity_kmol_m3(id=id) * self.get_solution_quantum_m3()
 
 
     def LiquidBulkSum(bulks):
