@@ -1,4 +1,5 @@
 import time
+import warnings
 import numpy as np
 from copy import deepcopy
 import pickle
@@ -1206,10 +1207,11 @@ class _Gas(Serializer):
         self.rxn_insta[id]["Index"] = self.num_of_rxn_insta
         self.num_of_rxn_insta = self.num_of_rxn_insta + 1
 
-    def add_rxn_reversible(self, id, stoch, rate_kmol_m3s):
+    def add_rxn_reversible(self, id, stoch, rate_kmol_m3s, exothermic_heat_kJ_kmol=None):
         self.rxn_reversible[id] = {}
         self.rxn_reversible[id]["Stoch"] = stoch
         self.rxn_reversible[id]["Rate [kmol/m3.s]"] = rate_kmol_m3s
+        self.rxn_reversible[id]["Exothermic Heat [kJ/kmol]"] = exothermic_heat_kJ_kmol
         self.rxn_reversible[id]["Index"] = self.num_of_rxn_reversible
         self.num_of_rxn_reversible = self.num_of_rxn_reversible + 1
 
@@ -1280,7 +1282,7 @@ class _Gas(Serializer):
         return self.specie[id]["Molar Fraction"] * self.get_gas_pressure_bara()
 
     def get_specie_molarity_kmol_m3(self, id):
-        return self.get_specie_molar_fraction(id=id) * self.molarity_kmol_m3
+        return self.get_specie_molar_fraction(id=id) * self.get_gas_molarity_kmol_m3()
 
     def get_specie_heat_capacity_kJ_kmolK(self, id):
         return self.heat_capacity_kJ_kmolK(self, id)
@@ -1334,6 +1336,8 @@ class _Gas(Serializer):
     # --------------------------------------------------------------------------------------------
 
     def get_rxn_reversible_exothermic_heat_kJ_kmol(self, id):
+        if self.rxn_reversible[id]["Exothermic Heat [kJ/kmol]"] is None:
+            raise ValueError("Gas reaction '" + str(id) + "' needs <exothermic_heat_kJ_kmol> in add_rxn_reversible() when temperature is calculated.")
         return self.rxn_reversible[id]["Exothermic Heat [kJ/kmol]"](self)
 
     def get_rxn_reversible_rate_kmol_m3s(self, id):
@@ -1361,7 +1365,7 @@ class _Gas(Serializer):
                 nu = self.rxn_reversible[id]["Stoch"]
                 for el in nu.keys():
                     i = self.specie[el]["Index"]
-                    r_specie[:,:, i] = r_specie[:, i] + r_rxn * nu[el]
+                    r_specie[:,:, i] = r_specie[:,:, i] + r_rxn * nu[el]
 
 
 
@@ -1605,7 +1609,7 @@ class GasEquilibrium_Isothermal_Isobaric(_Stochiometry, Serializer, _GasEquilibr
             y = self.GasStreamOut.__massfrac2molefrac__(w)
 
             # Outlet
-            self.GasStreamOut.__molar_fractions_vec2dic__(np.maximum(w, 10**(-18)))
+            self.GasStreamOut.__molar_fractions_vec2dic__(self.GasStreamOut.__massfrac2molefrac__(np.maximum(w, 10**(-18))))
 
             # Check if Algorithm have Converged
             specie_converged_1 = np.array(np.abs(dw_newton) < 0.005 * np.abs(w), dtype=np.float32)
@@ -1617,6 +1621,9 @@ class GasEquilibrium_Isothermal_Isobaric(_Stochiometry, Serializer, _GasEquilibr
             converged = converged or (epoch > 1000)
             iterations = iterations + (1 - sample_converged)
             epoch = epoch + 1
+
+        # Mass Flow is constant, while the number of moles may change
+        self.GasStreamOut.flow_kmol_h = self.GasStreamIn.get_gas_flow_kg_h() / self.GasStreamOut.get_gas_flow_kg_h() * self.GasStreamOut.flow_kmol_h
 
         self.firstscan = False
         return self.GasStreamOut
@@ -1749,6 +1756,9 @@ class GasEquilibrium_Adiabatic_Isobaric(_Stochiometry, Serializer, _GasEquilibri
             epoch = epoch + 1
 
         #print("Epochs: \t" + str(epoch))
+        # Mass Flow is constant, while the number of moles may change
+        self.GasStreamOut.flow_kmol_h = self.GasStreamIn.get_gas_flow_kg_h() / self.GasStreamOut.get_gas_flow_kg_h() * self.GasStreamOut.flow_kmol_h
+
         self.firstscan = False
         return self.GasStreamOut
 
@@ -1791,6 +1801,7 @@ class GasPFR_Isothermal_Isobaric(_Stochiometry, Serializer, _GasEquilibrium, _St
             for i, id in enumerate(GasStreamIn.specie.keys()):
                 self.M_gas[i] = GasStreamIn.get_specie_molar_mass_kg_kmol(id)
             self.matrix_gas = self.__get_the_matrix__(GasStreamIn=GasStreamIn, gas_rxn_insta=True)
+            self.matrix_gas["A"] = self.matrix_gas["A"] * self.M_gas[None,:]                # From Mass to Molar Basis
             self.firstscan = False
 
         # Initiate as Inlet
@@ -1863,16 +1874,18 @@ class GasPFR_Isothermal_Isobaric(_Stochiometry, Serializer, _GasEquilibrium, _St
             dydw = self.GasStream.__dydw__(w)
             dfdw = np.einsum("zsfy,zsyw->zsfw", dfdy, dydw)
             dfdr = np.einsum("zsrc,cq->zsrq", dfdw, self.equilibrium_gas_inlet.matrix["R"])
-            dr_newton = - np.linalg.solve(dfdr, f)
+            dr_newton = - np.einsum("zscd,zsd->zsc", np.linalg.pinv(dfdr), f)
             dw_newton = np.einsum("ij,zsj->zsi", self.equilibrium_gas_inlet.matrix["R"], dr_newton)
             dw = lr * dw_newton
             with np.errstate(divide='ignore', invalid='ignore'):
                 tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
             tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
             tau = tau * (w > 0) + 1.0 * (w <= 0)
-            tau = np.min(tau, axis=1, keepdims=True)
+            tau = np.min(tau, axis=2, keepdims=True)
             w = w + dw * tau
-            self.GasStream.__molar_fractions_vec2dic__(y=self.GasStream.__massfrac2molefrac__(w))
+            y_new = self.GasStream.__massfrac2molefrac__(w)
+            self.GasStream.flow_kmol_h = self.GasStream.flow_kmol_h * np.einsum("zsw,w->zs", y, self.M_gas) / np.einsum("zsw,w->zs", y_new, self.M_gas)
+            self.GasStream.__molar_fractions_vec2dic__(y=y_new)
 
             # Append to Profile
             self.GP.temp_K = np.vstack((self.GP.temp_K, self.GasStream.temp_K))
@@ -1936,11 +1949,13 @@ class GasPFR_Adiabatic_Isobaric(_Stochiometry, Serializer, _GasEquilibrium, _Str
 
             # Matrix or Reaction Stochiometry: Used to Calculate Sensitivity Matrices
             self.matrix_gas = self.__get_the_matrix__(GasStreamIn=GasStreamIn, gas_rxn_insta=True)
+            self.matrix_gas["A"] = self.matrix_gas["A"] * self.M_gas[None,:]                # From Mass to Molar Basis
 
             # Matrix of Reaction Stochiometry: Used to Calculate Heat of Reactions
             self.matrix_gas_heat = self.__get_the_matrix__(GasStreamIn=GasStreamIn,
                                                            gas_rxn_insta=True,
                                                            gas_rxn_reversible=True)
+            self.matrix_gas_heat["R+"] = self.matrix_gas_heat["R+"] * self.M_gas[None,:]    # From Mass to Molar Basis
             self.firstscan = False
 
         # Initiate as Inlet
@@ -1997,11 +2012,12 @@ class GasPFR_Adiabatic_Isobaric(_Stochiometry, Serializer, _GasEquilibrium, _Str
             dB__dz = np.einsum("bw,zsw->zsb", self.matrix_gas["A"], dn_gas__dz)
 
             # Temperature Gradient
-            dn_gas_at_eq__dz = dn_gas__dz
-            for _ in range(10):
-                q_lat = np.einsum("zsr,zsr->zs", h_gas, np.einsum("rm,zsm->zsr", self.matrix_gas_heat["R+"], dn_gas_at_eq__dz)) / A
-                dT_gas__dz = A * (1 / (cp_gas * n_gas_tot)) * (-q_dir + q_des + q_lat)
-                dn_gas_at_eq__dz = np.einsum("zswb,zsb->zsw", dn_gas__dB, dB__dz) + np.einsum("zsm,zs->zsm", dn_gas__dT, dT_gas__dz)
+            # - The Reactions depend on Temperature and vice versa, both are therefore solved simultaneously
+            #   cp * n * dT = Q + h * R+ * (dn_dB * dB + dn_dT * dT)
+            hR = np.einsum("zsr,rm->zsm", h_gas, self.matrix_gas_heat["R+"])
+            dn_gas_at_eq__dz = np.einsum("zswb,zsb->zsw", dn_gas__dB, dB__dz)
+            dT_gas__dz = (np.einsum("zsm,zsm->zs", hR, dn_gas_at_eq__dz)) / (cp_gas * n_gas_tot - np.einsum("zsm,zsm->zs", hR, dn_gas__dT))
+            dn_gas_at_eq__dz = dn_gas_at_eq__dz + np.einsum("zsm,zs->zsm", dn_gas__dT, dT_gas__dz)
             dn_gas__dz = dn_gas_at_eq__dz
 
             """""""""
@@ -2040,16 +2056,18 @@ class GasPFR_Adiabatic_Isobaric(_Stochiometry, Serializer, _GasEquilibrium, _Str
             dydw = self.GasStream.__dydw__(w)
             dfdw = np.einsum("zsfy,zsyw->zsfw", dfdy, dydw)
             dfdr = np.einsum("zsrc,cq->zsrq", dfdw, self.equilibrium_gas_inlet.matrix["R"])
-            dr_newton = - np.linalg.solve(dfdr, f)
+            dr_newton = - np.einsum("zscd,zsd->zsc", np.linalg.pinv(dfdr), f)
             dw_newton = np.einsum("ij,zsj->zsi", self.equilibrium_gas_inlet.matrix["R"], dr_newton)
             dw = lr * dw_newton
             with np.errstate(divide='ignore', invalid='ignore'):
                 tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
             tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
             tau = tau * (w > 0) + 1.0 * (w <= 0)
-            tau = np.min(tau, axis=1, keepdims=True)
+            tau = np.min(tau, axis=2, keepdims=True)
             w = w + dw * tau
-            self.GasStream.__molar_fractions_vec2dic__(y=self.GasStream.__massfrac2molefrac__(w))
+            y_new = self.GasStream.__massfrac2molefrac__(w)
+            self.GasStream.flow_kmol_h = self.GasStream.flow_kmol_h * np.einsum("zsw,w->zs", y, self.M_gas) / np.einsum("zsw,w->zs", y_new, self.M_gas)
+            self.GasStream.__molar_fractions_vec2dic__(y=y_new)
 
             # Append to Profile
             self.GP.temp_K = np.vstack((self.GP.temp_K, self.GasStream.temp_K))
@@ -2585,8 +2603,6 @@ class LiquidBulkLog(_StreamFunctions):
             self.LiquidBulk.specie[id]["Mass Fraction"] = np.vstack((self.LiquidBulk.specie[id]["Mass Fraction"], LiquidBulkIn.specie[id]["Mass Fraction"]))
         for id in self.LiquidBulk.info.keys():
             self.LiquidBulk.info[id] = np.vstack((self.LiquidBulk.info[id], LiquidBulkIn.info[id]))
-
-
 
 
 def LiquidStream_to_LiquidBulk(LiquidStreamIn, quantity_kg):
@@ -4295,7 +4311,7 @@ class LiquidCSTR_Isothermal_Dynamic(_Stochiometry, Serializer, _LiquidEquilibriu
                 tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
             tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
             tau = tau * (w > 0) + 1.0 * (w <= 0)
-            tau = np.min(tau, axis=1, keepdims=True)
+            tau = np.min(tau, axis=2, keepdims=True)
             w = w + dw * tau
             self.LiquidBulk.__mass_fractions_vec2dic__(np.maximum(w, 10 ** (-18)))
 
@@ -4726,6 +4742,14 @@ class VaporLiquidEquilibrium_EquilibriumStages(Serializer):
 # ---------------------------------------------------------------------------------------
 
 
+def _logarithmic_mean(a, b):
+    # Equal values is a special case (0/0 in the general formula)
+    equal = np.abs(a - b) <= 10**(-6) * np.maximum(a, b)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        mean = (a - b) / (np.log(a) - np.log(b))
+    return np.where(equal, 0.5 * (a + b), mean)
+
+
 class LiquidHeatExchanger_CounterCurrent(Serializer):
 
     def __init__(self, area_m2):
@@ -4757,7 +4781,10 @@ class LiquidHeatExchanger_CounterCurrent(Serializer):
             Qmax = Cmin * (T1_in - T2_in)
             self.kH = self.heat_transfer_coefficient_kW_m2K(self)
             self.NTU = self.kH * self.area_m2 / Cmin
-            effectiveness = (1 - np.exp(-self.NTU *(1 - Cr))) / (1 - Cr * np.exp(- self.NTU * (1 - Cr)))
+            balanced = np.abs(1 - Cr) < 10**(-6)       # Cr = 1 is a special case (0/0 in the general formula)
+            Cr_ = np.where(balanced, 0.5, Cr)
+            effectiveness = (1 - np.exp(-self.NTU * (1 - Cr_))) / (1 - Cr_ * np.exp(- self.NTU * (1 - Cr_)))
+            effectiveness = np.where(balanced, self.NTU / (1 + self.NTU), effectiveness)
             Q = effectiveness * Qmax
             T1_out = T1_in - Q / C1
             T2_out = T2_in + Q / C2
@@ -4769,7 +4796,7 @@ class LiquidHeatExchanger_CounterCurrent(Serializer):
         # Additional info; LMTD
         dT_left = np.abs(T1_in - T2_out)
         dT_right = np.abs(T1_out - T2_in)
-        self.LMTD = (dT_left - dT_right) / (np.log(dT_left) - np.log(dT_right))
+        self.LMTD = _logarithmic_mean(dT_left, dT_right)
 
         return LiquidStreamOut1, LiquidStreamOut2
 
@@ -4827,9 +4854,9 @@ class LiquidHeatExchanger_CoCurrent(Serializer):
             self.LiquidStream2.temp_K = 0.5 * (LiquidStreamOut2.temp_K + LiquidStreamIn2.temp_K)
 
         # Additional info; LMTD
-        dT_left = np.abs(T1_in - T2_out)
-        dT_right = np.abs(T1_out - T2_in)
-        self.LMTD = (dT_left - dT_right) / (np.log(dT_left) - np.log(dT_right))
+        dT_left = np.abs(T1_in - T2_in)
+        dT_right = np.abs(T1_out - T2_out)
+        self.LMTD = _logarithmic_mean(dT_left, dT_right)
 
         return LiquidStreamOut1, LiquidStreamOut2
 
@@ -5062,6 +5089,7 @@ class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEq
             # Matrix or Reaction Stochiometry: Used to Calculate Sensitivity Matrices
             self.matrix_liq = self.__get_the_matrix__(LiquidStreamIn=LiquidStreamIn, liq_rxn_insta=True)
             self.matrix_gas = self.__get_the_matrix__(GasStreamIn=GasStreamIn, gas_rxn_insta=True)
+            self.matrix_gas["A"] = self.matrix_gas["A"] * self.M_gas[None,:]                # From Mass to Molar Basis
 
             # Matrix of Reaction Stochiometry: Used to Calculate Heat of Reactions
             self.matrix_liq_heat = self.__get_the_matrix__(GasStreamIn=GasStreamIn,
@@ -5077,6 +5105,7 @@ class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEq
             self.matrix_gas_heat = self.__get_the_matrix__(GasStreamIn=GasStreamIn,
                                                            gas_rxn_insta=True,
                                                            gas_rxn_reversible=True)
+            self.matrix_gas_heat["R+"] = self.matrix_gas_heat["R+"] * self.M_gas[None,:]    # From Mass to Molar Basis
 
             self.LiquidStream = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=self.LiquidStreamIn, num_of_heights=self.num_of_heights)
             self.GasStream = self.__broadcast_to_GasProfile__(GasStreamIn=self.GasStreamIn, num_of_heights=self.num_of_heights)
@@ -5217,11 +5246,13 @@ class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEq
             dB__dz = np.einsum("bw,zsw->zsb", self.matrix_gas["A"], dn_gas__dz)
 
             # Temperature Gradient
-            dn_gas_at_eq__dz = dn_gas__dz
-            for _ in range(10):
-                q_lat = np.einsum("zsr,zsr->zs", h_gas, np.einsum("rm,zsm->zsr", self.matrix_gas_heat["R+"], dn_gas_at_eq__dz)) / self.cross_sectional_area_m2[:, None]
-                dT_gas__dz = self.cross_sectional_area_m2[:, None] * (1 / (cp_gas * n_gas_tot)) * (-q_dir + q_des + q_lat)
-                dn_gas_at_eq__dz = np.einsum("zswb,zsb->zsw", dn_gas__dB, dB__dz) + np.einsum("zsm,zs->zsm", dn_gas__dT, dT_gas__dz)
+            # - The Reactions depend on Temperature and vice versa, both are therefore solved simultaneously
+            #   cp * n * dT = Q + h * R+ * (dn_dB * dB + dn_dT * dT)
+            hR = np.einsum("zsr,rm->zsm", h_gas, self.matrix_gas_heat["R+"])
+            dn_gas_at_eq__dz = np.einsum("zswb,zsb->zsw", dn_gas__dB, dB__dz)
+            dn_abs__dz = self.cross_sectional_area_m2[:,None,None] * aJ_specie_gas        # Absorption is not a Gas Reaction, and must not contribute to the Heat of Reaction
+            dT_gas__dz = (self.cross_sectional_area_m2[:, None] * (-q_dir + q_des) + np.einsum("zsm,zsm->zs", hR, dn_gas_at_eq__dz - dn_abs__dz)) / (cp_gas * n_gas_tot - np.einsum("zsm,zsm->zs", hR, dn_gas__dT))
+            dn_gas_at_eq__dz = dn_gas_at_eq__dz + np.einsum("zsm,zs->zsm", dn_gas__dT, dT_gas__dz)
             dn_gas__dz = dn_gas_at_eq__dz
 
 
@@ -5302,7 +5333,7 @@ class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEq
                 tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
             tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
             tau = tau * (w > 0) + 1.0 * (w <= 0)
-            tau = np.min(tau, axis=1, keepdims=True)
+            tau = np.min(tau, axis=2, keepdims=True)
             w = w + dw * tau
             self.LiquidStream.__mass_fractions_vec2dic__(np.maximum(w, 10**(-18)))
 
@@ -5322,9 +5353,11 @@ class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEq
                 tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
             tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
             tau = tau * (w > 0) + 1.0 * (w <= 0)
-            tau = np.min(tau, axis=1, keepdims=True)
+            tau = np.min(tau, axis=2, keepdims=True)
             w = w + dw * tau
-            self.GasStream.__molar_fractions_vec2dic__(y=self.GasStream.__massfrac2molefrac__(w))
+            y_new = self.GasStream.__massfrac2molefrac__(w)
+            self.GasStream.flow_kmol_h = self.GasStream.flow_kmol_h * np.einsum("zsw,w->zs", y, self.M_gas) / np.einsum("zsw,w->zs", y_new, self.M_gas)
+            self.GasStream.__molar_fractions_vec2dic__(y=y_new)
 
         # Update Outlet Streams
         self.GasStreamOut.temp_K = self.GasStream.temp_K[-1,:]
@@ -5344,6 +5377,426 @@ class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEq
         self.LiquidStreamOut = self.equilibrium_liquid_outlet.react(self.LiquidStreamOut, lr=lr)
 
         return self.GasStreamOut, self.LiquidStreamOut
+
+
+class GasLiquidContactor_PFR_CounterCurrent_Newton(GasLiquidContactor_PFR_CounterCurrent):
+
+    # Same model as <GasLiquidContactor_PFR_CounterCurrent>, but all heights are solved simultaneously with
+    # Newton's Method instead of passing information from one height to the next.
+    #
+    # Unknowns at every height (u)
+    #  - Liquid: Quantities conserved by the instantaneous reactions (b = A * m [kg/s]) and Temperature
+    #  - Gas:    Quantities conserved by the instantaneous reactions (b = A * n [kmol/s]) and Temperature
+    #
+    # Trapezoidal Rule between the heights
+    #  u[i+1] - u[i] = 0.5 * dz * (du__dz[i] + du__dz[i+1])
+    #
+    # The Jacobian (d(du__dz)/du) is local at every height, and is found by perturbing one unknown at a time.
+    # No derivatives are therefore needed from the user.
+
+    def __react__(self, GasStreamIn, LiquidStreamIn, epochs=100, lr=0.75, tol=10**(-6)):
+
+        # Only Strictly Positive Fractions Allowed
+        LiquidStreamIn = deepcopy(LiquidStreamIn)
+        GasStreamIn = deepcopy(GasStreamIn)
+        for id in LiquidStreamIn.specie.keys():
+            LiquidStreamIn.specie[id]["Mass Fraction"] = np.maximum(LiquidStreamIn.specie[id]["Mass Fraction"], 10 ** (-18))
+        LiquidStreamIn.normalize_mass_fractions()
+        for id in GasStreamIn.specie.keys():
+            GasStreamIn.specie[id]["Molar Fraction"] = np.maximum(GasStreamIn.specie[id]["Molar Fraction"], 10 ** (-18))
+        GasStreamIn.normalize_molar_fractions()
+
+        # Inlet Streams at Equilibrium
+        self.LiquidStreamIn = self.equilibrium_liquid_inlet.react(LiquidStreamIn, lr=lr)
+        self.GasStreamIn = self.__react_gas__(self.equilibrium_gas_inlet, GasStreamIn, lr)
+        self.GasStreamOut = deepcopy(self.GasStreamIn)
+        self.LiquidStreamOut = deepcopy(self.LiquidStreamIn)
+
+        # Profiles
+        self.LiquidStream = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=self.LiquidStreamIn, num_of_heights=self.num_of_heights)
+        self.GasStream = self.__broadcast_to_GasProfile__(GasStreamIn=self.GasStreamIn, num_of_heights=self.num_of_heights)
+        m = self.LiquidStream.__mass_fractions_dic2vec__() * self.LiquidStream.flow_kg_h[:,:,None] / 3600
+        n = self.GasStream.__molar_fractions_dic2vec__() * self.GasStream.flow_kmol_h[:,:,None] / 3600
+
+        # Stochiometry
+        self.nu_liq, self.R_liq, self.A_liq, self.c_liq = self.__get_stochiometry__(self.LiquidStream, m, molar=False)
+        self.nu_gas, self.R_gas, self.A_gas, self.c_gas = self.__get_stochiometry__(self.GasStream, n, molar=True)
+        self.firstscan = False
+
+        # Initial Guess: Inlet Streams at every Height
+        state = {"m": m, "n": n, "T_liq": 1.0 * self.LiquidStream.temp_K, "T_gas": 1.0 * self.GasStream.temp_K}
+        u = self.__state2u__(state)
+        u_in = 1.0 * u
+        num_of_liq = self.A_liq.shape[0] + 1
+        num_of_u = u.shape[2]
+        scale = np.max(np.abs(u), axis=0, keepdims=True)
+        scale = np.maximum(scale, 10**(-3) * self.__typical_size__(u, num_of_liq))
+
+        # Conserved Quantities (e.g. Total Nitrogen) that only can be positive
+        positive = np.concatenate((np.all(self.A_liq >= -10**(-12), axis=1), [True], np.all(self.A_gas >= -10**(-12), axis=1), [True]))
+
+        # The driving forces are turned on gradually (theta) if Newton's Method is unable to start from the Initial Guess
+        dz = np.diff(self.position_m)[:,None,None]
+        num_of_samples = u.shape[1]
+        theta = np.ones(shape=(num_of_samples,))
+        theta_done = np.zeros(shape=(num_of_samples,))
+        u_done = 1.0 * u
+        state_done = {key: 1.0 * state[key] for key in state.keys()}
+        slow = np.zeros(shape=(num_of_samples,))
+        self.sample_converged = np.zeros(shape=(num_of_samples,), dtype=bool)
+
+        F, state, ok = self.__du__dz__(u, state)
+        res = self.__residual__(u, u_in, F, dz, theta, num_of_liq)
+        err = np.max(np.abs(res) / scale, axis=(0, 2))
+
+        for self.epochs in range(1, epochs + 1):
+
+            # Jacobian by Perturbation
+            J = np.zeros(shape=(u.shape[0], u.shape[1], num_of_u, num_of_u), dtype=np.float64)
+            for j in range(num_of_u):
+                eps = 10**(-6) * scale[:,:,j]
+                u_ = 1.0 * u
+                u_[:,:,j] = u_[:,:,j] + eps
+                F_, _, _ = self.__du__dz__(u_, state)
+                J[:,:,:,j] = (F_ - F) / eps[:,:,None]
+
+            du = self.__newton_step__(J, res, dz, theta, num_of_liq)
+            finite = np.all(np.isfinite(du), axis=(0, 2))
+            du = np.where(finite[None,:,None], du, 0.0)
+            step = np.max(np.abs(du) / scale, axis=(0, 2))
+
+            # Never change Temperature by more than 30 K
+            limit = 30 / np.maximum(np.abs(du[:,:,[num_of_liq-1, num_of_u-1]]), 10**(-300))
+            alpha = np.minimum(1.0, np.min(limit, axis=(0, 2)))
+
+            # Never remove more than 90% of quantities that must be positive
+            u_min = np.where(positive[None,None,:], 0.1 * u, -np.inf)
+
+            # Backtracking until the Residual is Reduced
+            accepted = np.zeros(shape=(num_of_samples,), dtype=bool)
+            u_new, F_new, state_new, res_new, err_new = 1.0 * u, 1.0 * F, state, 1.0 * res, 1.0 * err
+            for _ in range(8):
+                u_ = np.where(accepted[None,:,None], u_new, np.maximum(u + alpha[None,:,None] * du, u_min))
+                F_, state_, ok = self.__du__dz__(u_, state)
+                res_ = self.__residual__(u_, u_in, F_, dz, theta, num_of_liq)
+                err_ = np.max(np.abs(res_) / scale, axis=(0, 2))
+                better = ok & np.isfinite(err_) & ((err_ <= (1 - 0.1 * alpha) * err) | (err_ < 10**(-11))) & ~accepted
+                u_new = np.where(better[None,:,None], u_, u_new)
+                F_new = np.where(better[None,:,None], F_, F_new)
+                res_new = np.where(better[None,:,None], res_, res_new)
+                err_new = np.where(better, err_, err_new)
+                state_new = self.__select__(better, state_, state_new)
+                accepted = accepted | better
+                if np.all(accepted):
+                    break
+                alpha = np.where(accepted, alpha, 0.35 * alpha)
+
+            # The Newton Step itself is the best estimate of the Error
+            solved = finite & ((step < tol) | (accepted & (alpha > 0.99) & (step < 10**(-3)) & (err_new < tol * 10**(-2))))
+            slow = np.where(err_new > 0.5 * err, slow + 1, 0)
+            stuck = (~accepted | (slow >= 4)) & ~solved
+            slow = np.where(stuck | solved, 0, slow)
+            u, F, state, res, err = u_new, F_new, state_new, res_new, err_new
+
+            self.sample_converged = solved & (theta >= 1.0)
+            if np.all(self.sample_converged):
+                break
+
+            # Solved with reduced Driving Forces: Store and Increase
+            store = solved & (theta < 1.0)
+            u_done = np.where(store[None,:,None], u, u_done)
+            state_done = self.__select__(store, state, state_done)
+            theta_done = np.where(store, theta, theta_done)
+            theta = np.where(store, np.minimum(1.0, np.maximum(2.5 * theta, theta + 0.1)), theta)
+
+            # Unable to Solve: Go Back and Reduce
+            u = np.where(stuck[None,:,None], u_done, u)
+            state = self.__select__(stuck, state_done, state)
+            theta = np.where(stuck, theta_done + 0.25 * (theta - theta_done), theta)
+
+            if np.any(store) or np.any(stuck):
+                F, state, ok = self.__du__dz__(u, state)
+                res = self.__residual__(u, u_in, F, dz, theta, num_of_liq)
+                err = np.max(np.abs(res) / scale, axis=(0, 2))
+
+        self.__set_profiles__(state)
+        if not np.all(self.sample_converged):
+            warnings.warn("Column did not converge for sample(s) " + str(np.where(~self.sample_converged)[0].tolist()) + ". Increase <epochs>.")
+
+        # Outlet Streams
+        self.GasStreamOut = self.__get_slice_from_GasProfile__(self.GasStream, -1, self.GasStreamOut)
+        self.LiquidStreamOut = self.__get_slice_from_LiquidProfile__(self.LiquidStream, 0, self.LiquidStreamOut)
+        self.GasStreamOut = self.__react_gas__(self.equilibrium_gas_outlet, self.GasStreamOut, lr)
+        self.LiquidStreamOut = self.equilibrium_liquid_outlet.react(self.LiquidStreamOut, lr=lr)
+        return self.GasStreamOut, self.LiquidStreamOut
+
+    # ------------------------------------------------------------------------------------
+
+    def __react_gas__(self, equilibrium, GasStreamIn, lr):
+        # Number of moles may change in the reactions, while the mass flow is constant
+        flow_kg_h = GasStreamIn.get_gas_flow_kg_h()
+        GasStreamOut = deepcopy(equilibrium.react(GasStreamIn, lr=lr))
+        GasStreamOut.flow_kmol_h = GasStreamOut.flow_kmol_h * flow_kg_h / GasStreamOut.get_gas_flow_kg_h()
+        return GasStreamOut
+
+    def __get_stochiometry__(self, Stream, amount, molar):
+
+        # nu:  Stochiometric Coefficients of Instantaneous Reactions
+        # R:   Change in <amount> per kmol reaction (kg for liquid, kmol for gas)
+        # A:   Conserved Quantities, A * R = 0
+        nu = np.zeros(shape=(Stream.num_of_species, Stream.num_of_rxn_insta), dtype=np.float64)
+        M = np.array([Stream.get_specie_molar_mass_kg_kmol(id) for id in Stream.specie.keys()], dtype=np.float64)
+        for j, jd in enumerate(Stream.rxn_insta.keys()):
+            for id in Stream.rxn_insta[jd]["Stoch"].keys():
+                nu[Stream.specie[id]["Index"], j] = Stream.rxn_insta[jd]["Stoch"][id]
+        R = 1.0 * nu if molar else M[:,None] * nu
+
+        # One species is eliminated per reaction by Gaussian Elimination. The least abundant are preferred.
+        abundance = np.max(amount, axis=(0, 1))
+        E = 1.0 * nu
+        eliminated = []
+        for j in range(nu.shape[1]):
+            size = np.abs(E[:,j])
+            size[eliminated] = 0
+            candidates = np.where(size > 0.1 * np.max(size))[0]
+            i = candidates[np.argmin(abundance[candidates])]
+            for k in range(j + 1, nu.shape[1]):
+                E[:,k] = E[:,k] - E[:,j] * E[i,k] / E[i,j]
+            eliminated.append(i)
+        components = [i for i in range(nu.shape[0]) if i not in eliminated]
+
+        A = np.zeros(shape=(len(components), nu.shape[0]), dtype=np.float64)
+        A[np.arange(len(components)), components] = 1.0
+        if len(eliminated) > 0:
+            A[:, eliminated] = - np.linalg.solve(R[eliminated,:].T, R[components,:].T).T
+        return nu, R, A, components
+
+    def __state2u__(self, state):
+        b_liq = np.einsum("bw,zsw->zsb", self.A_liq, state["m"])
+        b_gas = np.einsum("bw,zsw->zsb", self.A_gas, state["n"])
+        return np.concatenate((b_liq, state["T_liq"][:,:,None], b_gas, state["T_gas"][:,:,None]), axis=2)
+
+    def __typical_size__(self, u, num_of_liq):
+        # Largest Flow in the same phase, scaled down as most of the solutes are dilute
+        size = np.ones(shape=u.shape[1::])[None,:,:]
+        size[:,:,:num_of_liq-1:] = np.max(np.abs(u[:,:,:num_of_liq-1:]), axis=(0, 2))[None,:,None]
+        size[:,:,num_of_liq:-1:] = np.max(np.abs(u[:,:,num_of_liq:-1:]), axis=(0, 2))[None,:,None]
+        return size
+
+    def __select__(self, condition, state1, state2):
+        state = {}
+        for key in state1.keys():
+            c = condition[None,:,None] if state1[key].ndim == 3 else condition[None,:]
+            state[key] = np.where(c, state1[key], state2[key])
+        return state
+
+    def __set_profiles__(self, state):
+        m_tot = np.sum(state["m"], axis=2)
+        n_tot = np.sum(state["n"], axis=2)
+        self.LiquidStream.temp_K = 1.0 * state["T_liq"]
+        self.LiquidStream.flow_kg_h = 3600 * m_tot
+        self.LiquidStream.__mass_fractions_vec2dic__(state["m"] / m_tot[:,:,None])
+        self.GasStream.temp_K = 1.0 * state["T_gas"]
+        self.GasStream.flow_kmol_h = 3600 * n_tot
+        self.GasStream.__molar_fractions_vec2dic__(state["n"] / n_tot[:,:,None])
+
+    # ------------------------------------------------------------------------------------
+
+    def __get_df__dx__(self, x, nu):
+        # f = ln(K) - sum(nu * ln(x / sum(x)))
+        x_tot = np.sum(x, axis=2)
+        return - nu.T[None,None,:,:] / x[:,:,None,:] + (np.sum(nu, axis=0)[None,None,:] / x_tot[:,:,None])[:,:,:,None]
+
+    def __equilibrate__(self, x, b, nu, R, A, components, get_lnK):
+
+        # Adjusts <x> until it is at equilibrium and A * x = b.
+        # Only a matrix with dimension (reactions x reactions) must be solved.
+        x = 1.0 * x
+        if nu.shape[1] == 0:
+            x[:,:,components] = b
+            return x, np.all(x > 0, axis=(0, 2))
+
+        for _ in range(60):
+            d = np.zeros(shape=x.shape)
+            d[:,:,components] = b - np.einsum("bw,zsw->zsb", A, x)
+            f = get_lnK(x) - np.einsum("wr,zsw->zsr", nu, np.log(x / np.sum(x, axis=2, keepdims=True)))
+            G = self.__get_df__dx__(x, nu)
+            GR = np.einsum("zsrw,wq->zsrq", G, R)
+            r = - np.linalg.solve(GR, (f + np.einsum("zsrw,zsw->zsr", G, d))[:,:,:,None])[:,:,:,0]
+            dx = d + np.einsum("wr,zsr->zsw", R, r)
+            x_new = np.where(dx > - 0.9 * x, x + dx, 0.1 * x)
+            error = np.max(np.abs(dx) / x_new, axis=(0, 2))
+            x = np.maximum(x_new, 10**(-30))
+            if not np.all(np.isfinite(error)) or np.all(error < 10**(-10)):
+                break
+        return x, np.isfinite(error) & (error < 10**(-6))
+
+    def __du__dz__(self, u, guess):
+
+        num_of_liq = self.A_liq.shape[0] + 1
+        state = {"T_liq": u[:,:,num_of_liq-1], "T_gas": u[:,:,-1]}
+        self.LiquidStream.temp_K = 1.0 * state["T_liq"]
+        self.GasStream.temp_K = 1.0 * state["T_gas"]
+
+        # Species from Conserved Quantities
+        def lnK_liq(x):
+            self.LiquidStream.__mass_fractions_vec2dic__(x / np.sum(x, axis=2, keepdims=True))
+            return np.log(self.__get_LiquidEquilibrium_Kw__(self.LiquidStream))
+
+        def lnK_gas(x):
+            self.GasStream.__molar_fractions_vec2dic__(x / np.sum(x, axis=2, keepdims=True))
+            return np.log(self.__get_GasEquilibrium_Ky__(self.GasStream))
+
+        with np.errstate(all='ignore'):
+            state["m"], ok_liq = self.__equilibrate__(guess["m"], u[:,:,:num_of_liq-1:], self.nu_liq, self.R_liq, self.A_liq, self.c_liq, lnK_liq)
+            state["n"], ok_gas = self.__equilibrate__(guess["n"], u[:,:,num_of_liq:-1:], self.nu_gas, self.R_gas, self.A_gas, self.c_gas, lnK_gas)
+
+            # Samples without a Solution are replaced such that the others can continue
+            ok = ok_liq & ok_gas
+            state = self.__select__(ok, state, guess)
+            self.__set_profiles__(state)
+            F = self.__du__dz_at_equilibrium__(state)
+        ok = ok & np.all(np.isfinite(F), axis=(0, 2))
+        return F, state, ok
+
+    def __du__dz_at_equilibrium__(self, state):
+
+        LiquidStream, GasStream = self.LiquidStream, self.GasStream
+        area = self.cross_sectional_area_m2[:,None]
+        void = self.void_fraction_m3_m3[:,None]
+        shape = LiquidStream.temp_K.shape
+
+        # Mass Transfer, Heat Transfer and Reactions
+        aJ_rxn, aJ_specie_gas, aJ_specie_liq, q_abs, q_des = self.__get_mass_transfer_vectors__()
+        q_dir = self.get_heat_transfer_kW_m3()
+        holdup = self.get_liquid_holdup_m3_m3()
+        r_liq = LiquidStream.get_rxn_reversible_rate_kmol_m3s_as_specie_vector()
+        r_gas = GasStream.get_rxn_reversible_rate_kmol_m3s_as_specie_vector()
+        M_liq = np.array([LiquidStream.get_specie_molar_mass_kg_kmol(id) for id in LiquidStream.specie.keys()], dtype=np.float64)
+
+        # Change in Species (Instantaneous Reactions not included)
+        dm__dz = area[:,:,None] * M_liq[None,None,:] * (aJ_specie_liq + (void * holdup)[:,:,None] * r_liq)
+        dn__dz = area[:,:,None] * (aJ_specie_gas + (void * (1 - holdup))[:,:,None] * r_gas)
+
+        # Heat (Instantaneous Reactions not included)
+        q_liq = q_dir + q_abs
+        for k, id in enumerate(self.mass_transfer_kmol_m3s.keys()):
+            q_liq = q_liq + aJ_rxn[:,:,k] * self.mass_transfer_kmol_m3s[id]["Exothermic Heat [kJ/kmol]"](self)
+        for id in LiquidStream.rxn_reversible.keys():
+            forward, backward = LiquidStream.get_rxn_reversible_rate_kmol_m3s(id)
+            q_liq = q_liq + void * holdup * (forward - backward) * LiquidStream.get_rxn_reversible_exothermic_heat_kJ_kmol(id)
+        q_gas = - q_dir + q_des
+        for id in GasStream.rxn_reversible.keys():
+            forward, backward = GasStream.get_rxn_reversible_rate_kmol_m3s(id)
+            q_gas = q_gas + void * (1 - holdup) * (forward - backward) * GasStream.get_rxn_reversible_exothermic_heat_kJ_kmol(id)
+
+        # Change in Temperature
+        C_liq = LiquidStream.get_solution_heat_capacity_kJ_kgK() * np.sum(state["m"], axis=2)
+        C_gas = GasStream.get_gas_heat_capacity_kJ_kmolK() * np.sum(state["n"], axis=2)
+        Kw = self.__get_LiquidEquilibrium_Kw__(LiquidStream)
+        dlnKw__dT = self.__get_LiquidEquilibrium_dKwdT__(LiquidStream, Kw) / Kw
+        Ky = self.__get_GasEquilibrium_Ky__(GasStream)
+        dlnKy__dT = self.__get_GasEquilibrium_dKydT__(GasStream, Ky) / Ky
+        dT_liq__dz = self.__get_dT__dz__(state["m"], dm__dz, area * q_liq, C_liq, self.nu_liq, self.R_liq, dlnKw__dT, LiquidStream)
+        dT_gas__dz = self.__get_dT__dz__(state["n"], dn__dz, area * q_gas, C_gas, self.nu_gas, self.R_gas, dlnKy__dT, GasStream)
+
+        # Liquid is flowing downward
+        db_liq__dz = - np.einsum("bw,zsw->zsb", self.A_liq, dm__dz)
+        db_gas__dz = np.einsum("bw,zsw->zsb", self.A_gas, dn__dz)
+        F = np.concatenate((db_liq__dz, - np.broadcast_to(dT_liq__dz, shape)[:,:,None], db_gas__dz, np.broadcast_to(dT_gas__dz, shape)[:,:,None]), axis=2)
+        return F
+
+    def __get_dT__dz__(self, x, dx__dz, Q, C, nu, R, dlnK__dT, Stream):
+
+        # Instantaneous Reactions (r) and Temperature affect each other, and are found simultaneously
+        #  G * (dx + R * r) + dlnK__dT * dT = 0
+        #  dT = (Q + h * r) / C
+        if nu.shape[1] == 0:
+            return Q / C
+        h = np.zeros(shape=(x.shape[0], x.shape[1], nu.shape[1]), dtype=np.float64)
+        for j, id in enumerate(Stream.rxn_insta.keys()):
+            h[:,:,j] = Stream.get_rxn_insta_exothermic_heat_kJ_kmol(id)
+        G = self.__get_df__dx__(x, nu)
+        a = np.einsum("zsrw,wq->zsrq", G, R) + np.einsum("zsr,zsq->zsrq", dlnK__dT, h / C[:,:,None])
+        b = np.einsum("zsrw,zsw->zsr", G, dx__dz) + dlnK__dT * (Q / C)[:,:,None]
+        r = - np.linalg.solve(a, b[:,:,:,None])[:,:,:,0]
+        return (Q + np.sum(h * r, axis=2)) / C
+
+    # ------------------------------------------------------------------------------------
+
+    def __residual__(self, u, u_in, F, dz, theta, num_of_liq):
+        # First block is the Boundary Conditions: Liquid enters at the Top and Gas at the Bottom
+        res = np.zeros(shape=u.shape, dtype=np.float64)
+        res[0,:,:num_of_liq:] = u[-1,:,:num_of_liq:] - u_in[-1,:,:num_of_liq:]
+        res[0,:,num_of_liq::] = u[0,:,num_of_liq::] - u_in[0,:,num_of_liq::]
+        res[1::,:,:] = u[1::,:,:] - u[:-1:,:,:] - 0.5 * dz * theta[None,:,None] * (F[1::,:,:] + F[:-1:,:,:])
+        return res
+
+    def __newton_step__(self, J, res, dz, theta, num_of_liq):
+
+        # Block Tridiagonal System. The unknowns are re-arranged such that every block row contains
+        #  - Gas Balances to the height below (or Gas Inlet)
+        #  - Liquid Balances to the height above (or Liquid Inlet)
+        Z, S, N = res.shape
+        L = num_of_liq
+        E = np.eye(N)[None,None,:,:]
+        h = 0.5 * dz[:,:,:,None] * theta[None,:,None,None]
+        lower = - E - h * J[:-1:,:,:,:]         # Balance between i and i+1, derivative wrt. u[i]
+        upper = E - h * J[1::,:,:,:]            # Balance between i and i+1, derivative wrt. u[i+1]
+
+        a = np.zeros(shape=(Z, S, N, N), dtype=np.float64)
+        b = np.zeros(shape=(Z, S, N, N), dtype=np.float64)
+        c = np.zeros(shape=(Z, S, N, N), dtype=np.float64)
+        d = np.zeros(shape=(Z, S, N), dtype=np.float64)
+        a[1::,:,L::,:] = lower[:,:,L::,:]
+        b[1::,:,L::,:] = upper[:,:,L::,:]
+        d[1::,:,L::] = - res[1::,:,L::]
+        b[0,:,L::,L::] = np.eye(N - L)[None,:,:]
+        d[0,:,L::] = - res[0,:,L::]
+        b[:-1:,:,:L:,:] = lower[:,:,:L:,:]
+        c[:-1:,:,:L:,:] = upper[:,:,:L:,:]
+        d[:-1:,:,:L:] = - res[1::,:,:L:]
+        b[-1,:,:L:,:L:] = np.eye(L)[None,:,:]
+        d[-1,:,:L:] = - res[0,:,:L:]
+
+        # Block Elimination
+        with np.errstate(all='ignore'):
+            try:
+                for i in range(Z):
+                    if i > 0:
+                        b[i] = b[i] - np.matmul(a[i], c[i-1])
+                        d[i] = d[i] - np.matmul(a[i], d[i-1][:,:,None])[:,:,0]
+                    x = np.linalg.solve(b[i], np.concatenate((c[i], d[i][:,:,None]), axis=2))
+                    c[i] = x[:,:,:N:]
+                    d[i] = x[:,:,N]
+                for i in range(Z - 2, -1, -1):
+                    d[i] = d[i] - np.matmul(c[i], d[i+1][:,:,None])[:,:,0]
+            except np.linalg.LinAlgError:
+                d = np.full(shape=(Z, S, N), fill_value=np.nan)
+        return d
+
+
+# ---------------------------------------------------------------------------------------
+
+
+class Column_StructuredPacking_CounterCurrent_Newton(GasLiquidContactor_PFR_CounterCurrent_Newton):
+
+    def __init__(self, height_m, num_of_heights, cross_sectional_area_m2, void_fraction_m3_m3, packing_area_m2_m3, corrugation_angle_degree):
+        super().__init__(position_m=np.linspace(0, height_m, num_of_heights),
+                         cross_sectional_area_m2=cross_sectional_area_m2 * np.ones(shape=(num_of_heights,)),
+                         void_fraction_m3_m3=void_fraction_m3_m3 * np.ones(shape=(num_of_heights,)))
+        self.packing_area_m2_m3 = packing_area_m2_m3
+        self.corrugation_angle_degree = corrugation_angle_degree
+        self.height_m = self.position_m
+
+    def react(self, GasStreamIn, LiquidStreamIn, epochs=100, lr=0.75, tol=10**(-6)):
+        return self.__react__(GasStreamIn=GasStreamIn, LiquidStreamIn=LiquidStreamIn, epochs=epochs, lr=lr, tol=tol)
+
+    def get_packing_area_m2_m3(self):
+        return self.packing_area_m2_m3
+
+    def get_corrugation_angle_degree(self):
+        return self.corrugation_angle_degree
 
 
 class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilibrium, _GasEquilibrium, _StreamFunctions, _GasLiquidContactor, _GasLiquidContactor_PFR):
@@ -5414,6 +5867,7 @@ class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilib
             # Matrix or Reaction Stochiometry: Used to Calculate Sensitivity Matrices
             self.matrix_liq = self.__get_the_matrix__(LiquidStreamIn=LiquidStreamIn, liq_rxn_insta=True)
             self.matrix_gas = self.__get_the_matrix__(GasStreamIn=GasStreamIn, gas_rxn_insta=True)
+            self.matrix_gas["A"] = self.matrix_gas["A"] * self.M_gas[None,:]                # From Mass to Molar Basis
 
             # Matrix of Reaction Stochiometry: Used to Calculate Heat of Reactions
             self.matrix_liq_heat = self.__get_the_matrix__(GasStreamIn=GasStreamIn,
@@ -5429,6 +5883,7 @@ class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilib
             self.matrix_gas_heat = self.__get_the_matrix__(GasStreamIn=GasStreamIn,
                                                            gas_rxn_insta=True,
                                                            gas_rxn_reversible=True)
+            self.matrix_gas_heat["R+"] = self.matrix_gas_heat["R+"] * self.M_gas[None,:]    # From Mass to Molar Basis
             self.firstscan = False
 
         # Initiate as Inlet
@@ -5569,11 +6024,13 @@ class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilib
             dB__dz = np.einsum("bw,zsw->zsb", self.matrix_gas["A"], dn_gas__dz)
 
             # Temperature Gradient
-            dn_gas_at_eq__dz = dn_gas__dz
-            for _ in range(10):
-                q_lat = np.einsum("zsr,zsr->zs", h_gas, np.einsum("rm,zsm->zsr", self.matrix_gas_heat["R+"], dn_gas_at_eq__dz)) / A
-                dT_gas__dz = A * (1 / (cp_gas * n_gas_tot)) * (-q_dir + q_des + q_lat)
-                dn_gas_at_eq__dz = np.einsum("zswb,zsb->zsw", dn_gas__dB, dB__dz) + np.einsum("zsm,zs->zsm", dn_gas__dT, dT_gas__dz)
+            # - The Reactions depend on Temperature and vice versa, both are therefore solved simultaneously
+            #   cp * n * dT = Q + h * R+ * (dn_dB * dB + dn_dT * dT)
+            hR = np.einsum("zsr,rm->zsm", h_gas, self.matrix_gas_heat["R+"])
+            dn_gas_at_eq__dz = np.einsum("zswb,zsb->zsw", dn_gas__dB, dB__dz)
+            dn_abs__dz = A * aJ_specie_gas        # Absorption is not a Gas Reaction, and must not contribute to the Heat of Reaction
+            dT_gas__dz = (A * (-q_dir + q_des) + np.einsum("zsm,zsm->zs", hR, dn_gas_at_eq__dz - dn_abs__dz)) / (cp_gas * n_gas_tot - np.einsum("zsm,zsm->zs", hR, dn_gas__dT))
+            dn_gas_at_eq__dz = dn_gas_at_eq__dz + np.einsum("zsm,zs->zsm", dn_gas__dT, dT_gas__dz)
             dn_gas__dz = dn_gas_at_eq__dz
 
             """""""""
@@ -5633,7 +6090,7 @@ class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilib
                 tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
             tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
             tau = tau * (w > 0) + 1.0 * (w <= 0)
-            tau = np.min(tau, axis=1, keepdims=True)
+            tau = np.min(tau, axis=2, keepdims=True)
             w = w + dw * tau
             self.LiquidStream.__mass_fractions_vec2dic__(np.maximum(w, 10 ** (-18)))
 
@@ -5653,9 +6110,11 @@ class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilib
                 tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
             tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
             tau = tau * (w > 0) + 1.0 * (w <= 0)
-            tau = np.min(tau, axis=1, keepdims=True)
+            tau = np.min(tau, axis=2, keepdims=True)
             w = w + dw * tau
-            self.GasStream.__molar_fractions_vec2dic__(y=self.GasStream.__massfrac2molefrac__(w))
+            y_new = self.GasStream.__massfrac2molefrac__(w)
+            self.GasStream.flow_kmol_h = self.GasStream.flow_kmol_h * np.einsum("zsw,w->zs", y, self.M_gas) / np.einsum("zsw,w->zs", y_new, self.M_gas)
+            self.GasStream.__molar_fractions_vec2dic__(y=y_new)
 
             # Append to Profile
             self.LP.temp_K = np.vstack((self.LP.temp_K, self.LiquidStream.temp_K))
@@ -5689,7 +6148,6 @@ class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilib
         del self.LP
 
         return self.GasStreamOut, self.LiquidStreamOut
-
 
 
 # ---------------------------------------------------------------------------------------
