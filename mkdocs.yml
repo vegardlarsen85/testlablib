@@ -38,9 +38,18 @@ plugins:
 markdown_extensions:
   - admonition
   - pymdownx.superfences
+  - pymdownx.arithmatex:
+      generic: true
   - toc:
       permalink: true
 
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+
 nav:
   - Home: index.md
+  - Getting Started: getting-started.md
+  - Useful Formulas: useful-formulas.md
+  - The Mathematics: the-mathematics.md
   - API Reference: api.md
