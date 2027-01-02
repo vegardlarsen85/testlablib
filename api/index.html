@@ -661,28 +661,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#testlablib.testlablib.main.GasPFR_Isothermal_Isobaric" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GasPFR_Isothermal_Isobaric
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#testlablib.testlablib.main.GasPFR_Adiabatic_Isobaric" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GasPFR_Adiabatic_Isobaric
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#testlablib.testlablib.main.LiquidPFR_Isothermal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1204,28 +1182,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#testlablib.testlablib.main.GasPFR_Isothermal_Isobaric" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GasPFR_Isothermal_Isobaric
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#testlablib.testlablib.main.GasPFR_Adiabatic_Isobaric" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        GasPFR_Adiabatic_Isobaric
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#testlablib.testlablib.main.LiquidPFR_Isothermal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1617,6 +1573,184 @@ fractions were already consistent.</p>
 
 
 
+        <p>A flowing liquid stream: composition, temperature and mass flow.</p>
+<p>The liquid counterpart of <code>GasStream</code>, and the object most unit operations take in and
+hand back. It carries no volume and no residence time of its own - it is a snapshot of
+a stream at one point in a flowsheet. For a quantity of liquid sitting somewhere rather
+than flowing, use <code>LiquidBulk</code>.</p>
+<p>One specie is the solvent, named at construction. Everything else is a solute, which is
+what makes molality and ionic strength meaningful and is why the liquid classes carry
+activity coefficients where the gas classes do not.</p>
+<p>Subclass it when you want a reusable feed definition. The species, the property
+functions and the reactions are then set once in <code>__init__</code>, and the subclass can take
+whatever arguments suit the application - a concentration in wt%, a flow in m3/h - rather
+than mass fractions.</p>
+
+
+<details class="construction" open>
+  <summary>Construction</summary>
+  <p>The calls below are order sensitive. Species must exist before a fraction can be set,
+and temperature must be set before any property is read.</p>
+<ol>
+<li><code>add_specie</code> once per component, with its charge. Use 0 for anything uncharged.</li>
+<li><code>load_density_kg_m3</code> and <code>load_heat_capacity_kJ_kgK</code>. Add
+   <code>load_activity_coefficient</code> if the solution carries ions, and
+   <code>load_viscosity_Pas</code>, <code>load_diffusivity</code>, <code>load_surface_tension_N_m</code> or
+   <code>load_thermal_conductivity_kW_mK</code> if a unit operation asks for them.</li>
+<li><code>add_rxn_insta</code> for anything fast enough to treat as an equilibrium constraint, and
+   <code>add_rxn_reversible</code> for anything slow enough to integrate.</li>
+<li><code>set_solution_temp_K</code> and <code>set_solution_flow_kg_h</code>.</li>
+<li>The composition, then <code>normalize_mass_fractions</code>.</li>
+</ol>
+</details>
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="testlablib.testlablib.main.LiquidStream.flow_kg_h">flow_kg_h</span></code></td>
+            <td>
+                  <code>ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Total mass flow of the stream, one value per sample. <code>None</code> until set.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidStream.Flow">Flow</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p><code>set_solution_flow_kg_h</code>, <code>get_solution_flow_kg_h</code>, <code>get_solution_flow_m3_h</code>,
+<code>get_solution_flow_kmol_h</code>, <code>get_specie_flow_kg_h</code>, <code>get_specie_flow_kmol_h</code></p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidStream.Composition">Composition</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p><code>set_specie_mass_fraction</code>, <code>set_species_molality</code>, <code>set_species_molar_fraction</code>,
+<code>normalize_mass_fractions</code>, <code>copy_mass_fractions</code></p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidStream.Concentration">Concentration</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p><code>get_specie_mass_fraction</code>, <code>get_specie_molarity_kmol_m3</code>,
+<code>get_specie_molality_mol_kg</code>, <code>get_specie_molar_fraction</code>,
+<code>get_specie_activity_kmol_m3</code>, <code>get_specie_activity_coefficient</code></p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidStream.Solution properties">Solution properties</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p><code>get_solution_density_kg_m3</code>, <code>get_solution_heat_capacity_kJ_kgK</code>,
+<code>get_solution_molarity_kmol_m3</code>, <code>get_solution_ionic_strength_mol_kg</code>,
+<code>get_solution_viscosity_Pas</code>, <code>get_solution_surface_tension_N_m</code></p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidStream.Reactions">Reactions</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p><code>add_rxn_insta</code>, <code>add_rxn_reversible</code>, <code>add_vapor_pressure_bara_henry</code>,
+<code>add_vapor_pressure_bara_raoult</code></p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A brine at two concentrations, solved as two samples in one object. Property functions
+take the stream itself, so they can depend on the composition - the density below rises
+with salt content, and the activity coefficient is Debye-Huckel on the ionic strength.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">testlablib</span><span class="w"> </span><span class="kn">import</span> <span class="n">testlablib</span> <span class="k">as</span> <span class="n">lab</span>
+
+<span class="n">brine</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidStream</span><span class="p">(</span><span class="n">solvent_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+
+<span class="n">brine</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">23</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Cl-&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mf">35.5</span><span class="p">,</span> <span class="n">charge</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">debye_huckel</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">id</span><span class="p">):</span>
+    <span class="n">I</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">get_solution_ionic_strength_mol_kg</span><span class="p">()</span>
+    <span class="k">return</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mf">0.51</span> <span class="o">*</span> <span class="n">s</span><span class="o">.</span><span class="n">get_specie_charge</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">I</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">I</span><span class="p">)))</span>
+
+<span class="n">brine</span><span class="o">.</span><span class="n">load_density_kg_m3</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="mi">1000</span> <span class="o">+</span> <span class="mi">40</span> <span class="o">*</span> <span class="n">s</span><span class="o">.</span><span class="n">get_specie_molality_mol_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">))</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">load_heat_capacity_kJ_kgK</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="mf">4.18</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">load_activity_coefficient</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">debye_huckel</span><span class="p">)</span>
+
+<span class="n">brine</span><span class="o">.</span><span class="n">set_solution_temp_K</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">298.15</span><span class="p">,</span> <span class="mf">298.15</span><span class="p">]))</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">set_solution_flow_kg_h</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">]))</span>
+
+<span class="n">brine</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]))</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">set_species_molality</span><span class="p">(</span><span class="n">solutes_molality_mol_kg</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;Na+&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]),</span>
+                                                    <span class="s2">&quot;Cl-&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">])})</span>
+</code></pre></div>
+<p><code>set_species_molality</code> is usually the convenient way in for a solution, since it takes
+the solutes in mol per kg of solvent and works out the mass fractions itself.</p>
+<div class="highlight"><pre><span></span><code><span class="n">brine</span><span class="o">.</span><span class="n">get_solution_density_kg_m3</span><span class="p">()</span>             <span class="c1"># [1020.     1080.    ]  kg/m3</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_solution_ionic_strength_mol_kg</span><span class="p">()</span>     <span class="c1"># [   0.5       2.0   ]  mol/kg</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_specie_molality_mol_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">)</span>     <span class="c1"># [   0.5       2.0   ]  mol/kg</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_specie_molarity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">)</span>    <span class="c1"># [   0.495506  1.933751]  kmol/m3</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">)</span>       <span class="c1"># [   0.011173  0.041182]</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_specie_activity_coefficient</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">)</span>  <span class="c1"># [ 0.668337  0.587392]</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_specie_activity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">)</span>    <span class="c1"># [   0.331165  1.135871]  kmol/m3</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_solution_flow_m3_h</span><span class="p">()</span>                 <span class="c1"># [   0.980392  0.925926]  m3/h</span>
+<span class="n">brine</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Na+&quot;</span><span class="p">)</span>           <span class="c1"># [  11.173184 41.181737]  kg/h</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Every value is a numpy array whose length is the number of samples, and that length must
+be the same for every specie and every state variable on the stream. A whole set of
+operating cases is therefore solved in one pass instead of in a loop, which is where the
+speed of the library comes from. A single case is simply an array of length one - never
+a bare float.</p>
+<p>Molality is per kg of <strong>solvent</strong>, molarity is per m3 of <strong>solution</strong>, and mass fraction
+is of the whole stream. The three only coincide in dilute solution. Reaction rates are
+expected in kmol/m3.s, so a rate law written on molality is out by a factor of the
+density over 1000.</p>
+<p>Activities, not concentrations, drive the instantaneous reactions. With no
+<code>load_activity_coefficient</code> the coefficient is whatever the default returns, so for an
+ionic solution load one or the equilibrium constants will not mean what the literature
+says they mean.</p>
+<p><code>normalize_mass_fractions</code> must be called after the composition is set by hand. It
+returns the sum of the fractions as they were before normalising, which is a free check
+on your own numbers: anything far from one means the stream you described was not the
+stream you meant.</p>
+</details>
 
 
 
@@ -1663,6 +1797,99 @@ fractions were already consistent.</p>
 
 
 
+        <p>A quantity of liquid sitting somewhere: composition, temperature and mass.</p>
+<p>The same object as <code>LiquidStream</code> in every respect except one - it has a mass in kg
+rather than a flow in kg/h. Use it for the contents of a tank, a vessel or a batch
+reactor. <code>LiquidCSTR_Isothermal_Dynamic</code> and <code>LiquidCSTR_Adiabatic_Dynamic</code> take and
+return one of these.</p>
+<p>Build it the same way as a <code>LiquidStream</code>, or convert an existing stream with
+<code>LiquidStream_to_LiquidBulk</code>, which is usually easier since the species, properties
+and reactions come across with it.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="testlablib.testlablib.main.LiquidBulk.quantum_kg">quantum_kg</span></code></td>
+            <td>
+                  <code>ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mass of liquid held, one value per sample. <code>None</code> until set.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidBulk.Quantity">Quantity</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p><code>set_solution_quantum_kg</code>, <code>get_solution_quantum_kg</code>, <code>get_solution_quantum_m3</code>,
+<code>get_solution_quantum_kmol</code>, <code>get_specie_quantum_kg</code>, <code>get_specie_quantum_kmol</code></p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidBulk.Everything else - composition, concentration, solution properties and reactions - is">Everything else - composition, concentration, solution properties and reactions - is</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidBulk.inherited and behaves exactly as on `LiquidStream`.">inherited and behaves exactly as on `LiquidStream`.</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>250 kg of 5% brine in a tank.</p>
+<div class="highlight"><pre><span></span><code><span class="n">tank</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidStream_to_LiquidBulk</span><span class="p">(</span><span class="n">brine</span><span class="p">,</span> <span class="n">quantity_kg</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">250.0</span><span class="p">]))</span>
+
+<span class="n">tank</span><span class="o">.</span><span class="n">get_solution_quantum_kg</span><span class="p">()</span>               <span class="c1"># [250.      ]  kg</span>
+<span class="n">tank</span><span class="o">.</span><span class="n">get_solution_quantum_m3</span><span class="p">()</span>               <span class="c1"># [  0.238095]  m3</span>
+<span class="n">tank</span><span class="o">.</span><span class="n">get_solution_quantum_kmol</span><span class="p">()</span>             <span class="c1"># [ 13.4081  ]  kmol</span>
+<span class="n">tank</span><span class="o">.</span><span class="n">get_specie_quantum_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NaCl&quot;</span><span class="p">)</span>        <span class="c1"># [ 12.5     ]  kg</span>
+<span class="n">tank</span><span class="o">.</span><span class="n">get_specie_quantum_kmol</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NaCl&quot;</span><span class="p">)</span>      <span class="c1"># [  0.213675]  kmol</span>
+<span class="n">tank</span><span class="o">.</span><span class="n">get_specie_molarity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NaCl&quot;</span><span class="p">)</span>  <span class="c1"># [  0.897436]  kmol/m3</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Concentrations do not depend on how much you are holding. Molarity, molality and mass
+fraction are the same whether the tank has 250 kg in it or 2.5 kg; only the quantities
+scale. A dynamic reactor changes the mass as material enters and leaves, so read
+<code>get_solution_quantum_kg</code> back afterwards rather than assuming it held.</p>
+</details>
 
 
 
@@ -1709,6 +1936,80 @@ fractions were already consistent.</p>
 
 
 
+        <p>Collects a <code>LiquidBulk</code> at successive times into one object you can plot.</p>
+<p>A dynamic reactor hands back the bulk as it stands at the end of each call, so running
+it in a loop gives you a series of separate objects. This stacks them. Create it with
+the starting bulk, call <code>append</code> after every step, and the result behaves like a normal
+<code>LiquidBulk</code> whose arrays have gained a leading time axis.</p>
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><span title="testlablib.testlablib.main.LiquidBulkLog.`append`">`append`</span></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Add the current state of a bulk to the log.</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="testlablib.testlablib.main.LiquidBulkLog.LiquidBulk">LiquidBulk</span></code></td>
+            <td>
+                  <code><span title="testlablib.testlablib.main.LiquidBulkLog.LiquidBulk">LiquidBulk</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The stacked result. Any getter on it returns an array of shape
+<code>(steps + 1, samples)</code> rather than <code>(samples,)</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="n">log</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidBulkLog</span><span class="p">(</span><span class="n">tank</span><span class="p">)</span>
+
+<span class="k">while</span> <span class="n">now</span> <span class="o">&lt;</span> <span class="n">stop</span><span class="p">:</span>
+    <span class="n">tank</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reactor</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidBulkInit</span><span class="o">=</span><span class="n">tank</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tank</span><span class="p">)</span>
+
+<span class="n">log</span><span class="o">.</span><span class="n">LiquidBulk</span><span class="o">.</span><span class="n">get_specie_molarity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NaCl&quot;</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">]</span>   <span class="c1"># the whole series</span>
+<span class="n">log</span><span class="o">.</span><span class="n">LiquidBulk</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>                   <span class="c1"># the last point</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The log holds one row per <code>append</code> plus one for the state it was created with, so the
+row count is one more than the number of steps. If you are plotting against a list of
+timestamps, build that list the same way - seed it with the start time before the loop.</p>
+<p>Index the sample dimension explicitly when plotting. <code>[:, 0]</code> is the whole history of
+the first sample; leaving it off hands matplotlib a two dimensional array.</p>
+</details>
 
 
 
@@ -1752,6 +2053,81 @@ fractions were already consistent.</p>
 
     <div class="doc doc-contents first">
 
+        <p>Mix several gas streams into one.</p>
+<p>Molar flows add, the composition is the mole weighted average, and the temperature is
+the molar flow weighted average. The gas counterpart of <code>LiquidStreamSum</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>streams</code>
+            </td>
+            <td>
+                  <code>list of GasStream</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The streams to mix. The result is built from the first one, so it keeps that
+stream's species, reactions and property functions.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="testlablib.testlablib.main.GasStream" href="#testlablib.testlablib.main.GasStream">GasStream</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="n">mix</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">GasStreamSum</span><span class="p">([</span><span class="n">flue_gas</span><span class="p">,</span> <span class="n">air</span><span class="p">])</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The mixing temperature is weighted by molar flow alone, not by heat capacity, so it is
+an enthalpy balance only where the streams have the same cp per kmol. Mixing gases of
+very different composition will be out by the ratio of their heat capacities.</p>
+<p>Pressure is taken from the first stream and not checked against the others. Mixing
+streams at different pressures will not warn you.</p>
+<p>Unlike <code>LiquidStreamSum</code>, every stream is asked for every specie in the first stream,
+so they must all carry the same species or the call fails.</p>
+</details>
 
     </div>
 
@@ -1770,6 +2146,88 @@ fractions were already consistent.</p>
 
     <div class="doc doc-contents first">
 
+        <p>Mix several liquid streams into one.</p>
+<p>Flows add, the composition is the mass weighted average, and the temperature is the
+flow weighted average. Species missing from a stream count as zero in it, so streams do
+not have to carry the same list.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>streams</code>
+            </td>
+            <td>
+                  <code>list of LiquidStream</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The streams to mix. The result is built from the first one, so it keeps that
+stream's species, reactions and property functions.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="testlablib.testlablib.main.LiquidStream" href="#testlablib.testlablib.main.LiquidStream">LiquidStream</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>1000 kg/h of 5% brine at 298.15 K meeting 500 kg/h of water at 353.15 K.</p>
+<div class="highlight"><pre><span></span><code><span class="n">mix</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidStreamSum</span><span class="p">([</span><span class="n">brine</span><span class="p">,</span> <span class="n">hot_water</span><span class="p">])</span>
+
+<span class="n">mix</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>                <span class="c1"># [1500.      ]  kg/h</span>
+<span class="n">mix</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>                   <span class="c1"># [ 316.4833  ]  K</span>
+<span class="n">mix</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NaCl&quot;</span><span class="p">)</span>     <span class="c1"># [   0.033333]</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The mixing temperature is weighted by mass flow alone, not by heat capacity, so it is
+an enthalpy balance only where the streams have the same cp. Mixing streams of genuinely
+different composition - a solvent with an aqueous stream - will be out by the ratio of
+their heat capacities. It also carries no heat of mixing.</p>
+<p>Flows are taken as absolute values, so a stream entered with a negative flow is added
+rather than subtracted.</p>
+<p>Any specie present in a later stream but not in the first is dropped, because the result
+is built from the first stream. Put the stream with the full species list first.</p>
+</details>
 
     </div>
 
@@ -1788,6 +2246,98 @@ fractions were already consistent.</p>
 
     <div class="doc doc-contents first">
 
+        <p>Turn a flowing stream into a quantity held somewhere.</p>
+<p>Everything comes across - species, reactions, property functions, temperature and
+composition. The flow in kg/h is replaced by a mass in kg. This is the normal way to
+set up the starting contents of a batch or dynamic reactor: define the liquid once as a
+<code>LiquidStream</code>, then convert.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>LiquidStreamIn</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="testlablib.testlablib.main.LiquidStream" href="#testlablib.testlablib.main.LiquidStream">LiquidStream</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The stream to convert.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>quantity_kg</code>
+            </td>
+            <td>
+                  <code>ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mass to hold, one value per sample.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="testlablib.testlablib.main.LiquidBulk" href="#testlablib.testlablib.main.LiquidBulk">LiquidBulk</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="n">tank</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidStream_to_LiquidBulk</span><span class="p">(</span><span class="n">brine</span><span class="p">,</span> <span class="n">quantity_kg</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">250.0</span><span class="p">]))</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The composition, temperature and info of the new bulk are copies, so changing one
+object leaves the other alone. You can keep feeding the original stream into a reactor
+after converting it.</p>
+<p>Reactions and property functions are shared rather than copied. They are definitions
+and nothing mutates them, but it does mean adding a reaction to the bulk afterwards
+will not add it to the stream, and the reaction counts would then disagree. Define the
+reactions before converting.</p>
+</details>
 
     </div>
 
@@ -1806,6 +2356,99 @@ fractions were already consistent.</p>
 
     <div class="doc doc-contents first">
 
+        <p>Turn a held quantity into a flowing stream.</p>
+<p>The reverse of <code>LiquidStream_to_LiquidBulk</code>. The mass in kg is replaced by a flow in
+kg/h; everything else comes across unchanged. Use it to draw product off a tank and
+send it on to the next unit operation.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>LiquidBulkIn</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="testlablib.testlablib.main.LiquidBulk" href="#testlablib.testlablib.main.LiquidBulk">LiquidBulk</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The bulk to convert.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>flow_kg_h</code>
+            </td>
+            <td>
+                  <code>ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mass flow of the new stream, one value per sample.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="testlablib.testlablib.main.LiquidStream" href="#testlablib.testlablib.main.LiquidStream">LiquidStream</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="n">draw</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidBulk_to_LiquidStream</span><span class="p">(</span><span class="n">tank</span><span class="p">,</span> <span class="n">flow_kg_h</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">40.0</span><span class="p">]))</span>
+
+<span class="n">draw</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>            <span class="c1"># [40.      ]  kg/h</span>
+<span class="n">draw</span><span class="o">.</span><span class="n">get_solution_flow_m3_h</span><span class="p">()</span>            <span class="c1"># [ 0.038095]  m3/h</span>
+<span class="n">draw</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NaCl&quot;</span><span class="p">)</span>     <span class="c1"># [ 2.      ]  kg/h</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The flow you ask for is not checked against what the tank holds, and converting does
+not empty it. This only changes how the same liquid is described. If the draw is meant
+to deplete the tank, that is the reactor's outlet flow, not this.</p>
+<p>Composition, temperature and info are copied, so the two objects are independent. See
+<code>LiquidStream_to_LiquidBulk</code> for what is shared and why.</p>
+</details>
 
     </div>
 
@@ -1829,6 +2472,44 @@ fractions were already consistent.</p>
 
 
 
+        <p>Brings a gas stream to chemical equilibrium at fixed temperature and pressure.</p>
+<p>Solves every instantaneous reaction on the stream at once. Temperature and pressure are
+held, so the heat of reaction goes nowhere - use <code>GasEquilibrium_Adiabatic_Isobaric</code> if
+the gas is allowed to warm or cool.</p>
+<p>The equilibrium constants are with respect to partial pressures in bar. Moles are not
+conserved when a reaction changes the number of molecules, so the molar flow out may
+differ from the molar flow in; the mass flow does not change.</p>
+<p><strong><code>react(GasStreamIn, lr=0.75)</code></strong> returns a <code>GasStream</code>.</p>
+<ul>
+<li><code>GasStreamIn</code> - the stream to equilibrate. Must carry at least one <code>add_rxn_insta</code>.</li>
+<li><code>lr</code> - Newton step fraction. Lower it if a difficult system oscillates rather than
+  converging.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Nitrogen dioxide dimerising, <code>N2O4 = 2 NO2</code>, starting as pure N2O4 at 1 bar and 298 K
+with <code>Kp = 0.14 bar</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="n">out</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">GasEquilibrium_Isothermal_Isobaric</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">dimer</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;N2O4&quot;</span><span class="p">)</span>   <span class="c1"># [0.689357]</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NO2&quot;</span><span class="p">)</span>    <span class="c1"># [0.310643]</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_gas_flow_kmol_h</span><span class="p">()</span>                  <span class="c1"># [118.3883]  kmol/h, was 100</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>                       <span class="c1"># [298.15  ]  K, unchanged</span>
+</code></pre></div>
+<p>The molar flow rises because one N2O4 becomes two NO2. Checking the answer against the
+constant it was given, <code>p(NO2)**2 / p(N2O4)</code> comes back as 0.139985.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The solver stops at <code>max_epochs</code> (1000 by default) and warns if it got there without
+converging. Set <code>obj.max_epochs</code> higher for a stiff system.</p>
+<p>Equilibrium constants come from the functions attached with <code>add_rxn_insta</code>, which are
+handed the stream, so they can depend on temperature. At fixed temperature that makes
+no difference here, but the same function is what gives the adiabatic version its heat
+of reaction, derived by van't Hoff from how the constant moves with temperature.</p>
+</details>
 
 
 
@@ -1875,6 +2556,40 @@ fractions were already consistent.</p>
 
 
 
+        <p>Brings a gas stream to chemical equilibrium at fixed pressure, with no heat exchanged.</p>
+<p>As <code>GasEquilibrium_Isothermal_Isobaric</code>, except that the heat of reaction is kept in
+the gas. Temperature and composition are solved together, since the equilibrium
+constants move with temperature and the temperature moves with the extent of reaction.</p>
+<p>The heat of reaction is not given separately. It is derived by van't Hoff from how each
+equilibrium constant varies with temperature, so a constant written as a fixed number
+carries no heat and this class will behave like the isothermal one.</p>
+<p><strong><code>react(GasStreamIn, lr=0.75)</code></strong> returns a <code>GasStream</code>.</p>
+<ul>
+<li><code>GasStreamIn</code> - the stream to equilibrate. Must carry at least one <code>add_rxn_insta</code>.</li>
+<li><code>lr</code> - Newton step fraction.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same <code>N2O4 = 2 NO2</code> stream, whose constant carries an endothermic 57 kJ/mol.</p>
+<div class="highlight"><pre><span></span><code><span class="n">out</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">GasEquilibrium_Adiabatic_Isobaric</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">dimer</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;N2O4&quot;</span><span class="p">)</span>   <span class="c1"># [0.710836]</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NO2&quot;</span><span class="p">)</span>    <span class="c1"># [0.289164]</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>                       <span class="c1"># [295.9129]  K, down from 298.15</span>
+</code></pre></div>
+<p>Splitting the dimer takes heat, so the gas cools by 2.2 K and, being cooler, splits
+less than it did at fixed temperature - 28.9% NO2 against 31.1%.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A heat capacity is required. Load it with <code>load_heat_capacity_kJ_kmolK</code> or the
+temperature cannot be solved.</p>
+<p>If the temperature runs away or the solve will not settle, check the sign and size of
+the temperature dependence in your equilibrium constant first. A constant that moves
+the wrong way with temperature turns negative feedback into positive.</p>
+</details>
 
 
 
@@ -1921,6 +2636,44 @@ fractions were already consistent.</p>
 
 
 
+        <p>Brings a liquid stream to chemical equilibrium at fixed temperature.</p>
+<p>Solves every instantaneous reaction on the stream at once - acid-base dissociation,
+complexation, ion pairing, anything fast enough that it is always at equilibrium.
+Temperature is held, so the heat of reaction goes nowhere; use
+<code>LiquidEquilibrium_Adiabatic</code> if the liquid is allowed to warm.</p>
+<p>Worth running on any stream before handing it to a dynamic reactor, so that it starts
+on its own equilibrium manifold rather than being dragged onto it during the first
+step.</p>
+<p><strong><code>react(LiquidStreamIn, lr=0.75)</code></strong> returns the same type that was passed in.</p>
+<ul>
+<li><code>LiquidStreamIn</code> - a <code>LiquidStream</code> or <code>LiquidBulk</code>. Must carry at least one
+  <code>add_rxn_insta</code>.</li>
+<li><code>lr</code> - Newton step fraction. Lower it if a difficult system oscillates.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Water dissociation, <code>H2O = H+ + OH-</code>, on a stream seeded with 0.1 mol/kg each of
+H+ and OH- - far out of equilibrium, so they neutralise.</p>
+<div class="highlight"><pre><span></span><code><span class="n">out</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_Isothermal</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">salt_water</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_molarity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">)</span>   <span class="c1"># [1.28e-07]  kmol/m3</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>                  <span class="c1"># [298.15  ]  K, unchanged</span>
+<span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">get_specie_activity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">))</span>   <span class="c1"># [7.0022]  pH</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Activities drive the solve, not concentrations. Without
+<code>load_activity_coefficient</code> the coefficients are whatever the default returns, and an
+ionic system will not land where the literature says it should. The pH above is from
+the activity, which is why it is 7.0022 rather than exactly 7.</p>
+<p>The solver stops at <code>max_epochs</code> (1000 by default) and warns if it got there without
+converging. Set <code>obj.max_epochs</code> higher for a stiff system.</p>
+<p>Mass fractions are floored at 1e-18 rather than zero, since the residuals are solved in
+logarithms. A specie you set to zero will come back as a very small number.</p>
+</details>
 
 
 
@@ -1967,6 +2720,40 @@ fractions were already consistent.</p>
 
 
 
+        <p>Brings a liquid stream to chemical equilibrium with no heat exchanged.</p>
+<p>As <code>LiquidEquilibrium_Isothermal</code>, except that the heat of reaction stays in the
+liquid. Temperature and composition are solved together, since the equilibrium
+constants move with temperature and the temperature moves with the extent of reaction.</p>
+<p>The heat of reaction is not given separately. It is derived by van't Hoff from how each
+equilibrium constant varies with temperature, so a constant written as a fixed number
+carries no heat and this class will behave like the isothermal one.</p>
+<p><strong><code>react(LiquidStreamIn, lr=0.75)</code></strong> returns the same type that was passed in.</p>
+<ul>
+<li><code>LiquidStreamIn</code> - a <code>LiquidStream</code> or <code>LiquidBulk</code>. Must carry at least one
+  <code>add_rxn_insta</code>.</li>
+<li><code>lr</code> - Newton step fraction.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same neutralisation, whose <code>Kw</code> carries the 55.8 kJ/mol of water dissociation.</p>
+<div class="highlight"><pre><span></span><code><span class="n">out</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_Adiabatic</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">salt_water</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>                  <span class="c1"># [299.4748]  K, up from 298.15</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_molarity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">)</span>   <span class="c1"># [1.346e-07]  kmol/m3</span>
+<span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">get_specie_activity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">))</span>   <span class="c1"># [6.9804]  pH</span>
+</code></pre></div>
+<p>Neutralising 0.1 mol/kg releases enough heat to raise 4.18 kJ/kg.K of water by 1.3 K,
+and the warmer water dissociates slightly more, so the pH lands a little below 7.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A heat capacity is required. Load it with <code>load_heat_capacity_kJ_kgK</code> or the
+temperature cannot be solved.</p>
+<p>Heat of mixing, dilution and any other enthalpy that is not a reaction are not
+included. Only the reactions carry heat here.</p>
+</details>
 
 
 
@@ -2013,6 +2800,49 @@ fractions were already consistent.</p>
 
 
 
+        <p>Flashes a liquid at a given heat duty and pressure.</p>
+<p>Add or remove heat at fixed pressure and let the liquid work out its own temperature
+and how much of it boils off. This is the flash you want for a reboiler, a flash drum
+downstream of a heater, or anything where you know the duty rather than the
+temperature. Chemical equilibrium in the liquid is solved at the same time.</p>
+<p>The split between phases comes from the vapour pressures on the stream, added with
+<code>add_vapor_pressure_bara_raoult</code> for solvents and <code>add_vapor_pressure_bara_henry</code> for
+dissolved gases.</p>
+<p><strong><code>react(LiquidStreamIn, heat_kW, pressure_bara, lr, flash_always_occur)</code></strong> returns
+<code>(GasStream, LiquidStream)</code>.</p>
+<ul>
+<li><code>heat_kW</code> - duty added to the feed. Negative cools it.</li>
+<li><code>pressure_bara</code> - pressure the flash happens at.</li>
+<li><code>flash_always_occur</code> - set <code>False</code> if any sample may sit below its boiling point, so
+  that those samples are allowed to return no vapour at all. <code>True</code> forces a vapour
+  phase on every sample.</li>
+<li><code>GasStreamRef</code> on the constructor - a <code>GasStream</code> carrying the species the vapour may
+  contain, and their heat capacities. Left as <code>None</code> one is built from the liquid.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>1000 kg/h of 20 wt% ammonia solution at 353.15 K, flashed at 1 bara.</p>
+<div class="highlight"><pre><span></span><code><span class="n">flash</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_QPFlash</span><span class="p">(</span><span class="n">GasStreamRef</span><span class="o">=</span><span class="n">vapour</span><span class="p">)</span>
+<span class="n">gas</span><span class="p">,</span> <span class="n">liq</span> <span class="o">=</span> <span class="n">flash</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span> <span class="n">heat_kW</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">100.0</span><span class="p">]),</span>
+                       <span class="n">pressure_bara</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">]),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">flash_always_occur</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">get_gas_flow_kmol_h</span><span class="p">()</span>        <span class="c1"># [  8.1999]  kmol/h</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>     <span class="c1"># [853.95  ]  kg/h</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>        <span class="c1"># [373.614 ]  K</span>
+</code></pre></div>
+<p>With no duty nothing boils and the feed passes through at 353.15 K. At 100 kW it
+reaches 373.6 K and 8.2 kmol/h leaves as vapour; at 300 kW, 30.0 kmol/h leaves and the
+temperature barely moves past 373.65 K, because once it is boiling the duty goes into
+latent heat rather than into warming the liquid.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Henry coefficients follow the NIST convention, <code>H * p = c</code>, with the concentration unit
+set by the <code>liq_unit</code> argument.</p>
+<p><code>lr</code> has no default here - pass it explicitly. 0.5 is a reasonable starting point.</p>
+</details>
 
 
 
@@ -2059,6 +2889,52 @@ fractions were already consistent.</p>
 
 
 
+        <p>Flashes a liquid at a given temperature and pressure.</p>
+<p>The companion to <code>LiquidEquilibrium_QPFlash</code>, for when you know the temperature rather
+than the duty. Chemical equilibrium in the liquid is solved at the same time.</p>
+<p><strong><code>react(LiquidStreamIn, temp_K, pressure_bara, lr, flash_always_occur)</code></strong> returns
+<code>(GasStream, LiquidStream)</code>.</p>
+<ul>
+<li><code>temp_K</code>, <code>pressure_bara</code> - the conditions to flash at.</li>
+<li><code>flash_always_occur</code> - set <code>False</code> if any sample may sit below its boiling point, so
+  that those samples are allowed to return no vapour at all. <code>True</code> forces a vapour
+  phase on every sample.</li>
+<li><code>GasStreamRef</code> on the constructor - a <code>GasStream</code> carrying the species the vapour may
+  contain. Left as <code>None</code> one is built from the liquid.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>1000 kg/h of 20 wt% ammonia solution, whose bubble pressure at 353.15 K is 0.561 bar.</p>
+<div class="highlight"><pre><span></span><code><span class="n">flash</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_TPFlash</span><span class="p">(</span><span class="n">GasStreamRef</span><span class="o">=</span><span class="n">vapour</span><span class="p">)</span>
+<span class="n">gas</span><span class="p">,</span> <span class="n">liq</span> <span class="o">=</span> <span class="n">flash</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span> <span class="n">temp_K</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">353.15</span><span class="p">]),</span>
+                       <span class="n">pressure_bara</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">]),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">flash_always_occur</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">get_gas_flow_kmol_h</span><span class="p">()</span>        <span class="c1"># [   0.0]  kmol/h, nothing boils at 1 bar</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>     <span class="c1"># [1000.0]  kg/h, the feed passes straight through</span>
+</code></pre></div>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Specifying both temperature and pressure is a harder problem than specifying a duty,
+and for a feed that is nearly one component it is close to ill-posed: the range of
+pressures holding two phases can be a hundredth of a bar wide, with everything liquid
+above it and everything vapour below. Inside that range this solver does not reliably
+converge. On the ammonia feed above the answers across 0.52 to 0.56 bar were not
+monotonic in pressure and several did not converge, while still returning a mass
+balance closing to 1e-13 - so <strong>the mass balance is not a check on the answer</strong>, it is
+enforced whatever the solver does.</p>
+<p>Watch for the convergence warning and treat a result without one as the only
+trustworthy result. Where you have a choice, <code>LiquidEquilibrium_QPFlash</code> is the better
+behaved of the two, because the temperature is free to settle rather than being pinned.</p>
+<p>Below about the bubble pressure the liquid vaporises completely, and the residuals then
+take the logarithm of a zero mass fraction. That shows up as a <code>LinAlgError</code> from the
+solver rather than as a clear message.</p>
+<p>Henry coefficients follow the NIST convention, <code>H * p = c</code>, with the concentration unit
+set by the <code>liq_unit</code> argument.</p>
+<p><code>lr</code> has no default here - pass it explicitly.</p>
+</details>
 
 
 
@@ -2105,6 +2981,44 @@ fractions were already consistent.</p>
 
 
 
+        <p>Brings a gas and a liquid into equilibrium with each other at a fixed temperature.</p>
+<p>One ideal stage. A gas stream and a liquid stream go in, they exchange whatever the
+vapour pressures say they should, and both come back at the temperature you asked for.
+Chemical equilibrium within each phase is solved at the same time as the transfer
+between them.</p>
+<p>Unlike the contactor and column classes there is no height, no packing and no mass
+transfer rate - the two phases simply reach equilibrium. That makes this the right
+building block for a stage-by-stage calculation, and the wrong one if you need to know
+how tall a column has to be.</p>
+<p><strong><code>react(GasStreamIn, LiquidStreamIn, temp_K, lr=0.75)</code></strong> returns
+<code>(GasStream, LiquidStream)</code>, both at <code>temp_K</code>.</p>
+<p>The transfer is set by the vapour pressures on the <strong>liquid</strong> stream, added with
+<code>add_vapor_pressure_bara_raoult</code> for solvents and <code>add_vapor_pressure_bara_henry</code> for
+dissolved gases.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Scrubbing 5000 ppm of ammonia out of 100 kmol/h of flue gas with 2000 kg/h of water,
+held at 303.15 K.</p>
+<div class="highlight"><pre><span></span><code><span class="n">gas</span><span class="p">,</span> <span class="n">liq</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">VaporLiquidEquilibrium_Isothermal</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span>
+    <span class="n">GasStreamIn</span><span class="o">=</span><span class="n">flue</span><span class="p">,</span> <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">water</span><span class="p">,</span> <span class="n">temp_K</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">303.15</span><span class="p">]),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span>   <span class="c1"># [0.00226321]  down from 0.005</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span>    <span class="c1"># [0.00233011]</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>                      <span class="c1"># [303.15    ]  K, both phases</span>
+</code></pre></div>
+<p>One stage removes 55% of the ammonia. Ten stages in counter-current would take out 97%
+- see <code>VaporLiquidEquilibrium_EquilibriumStages</code>.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Henry coefficients follow the NIST convention, <code>H * p = c</code>, with the concentration unit
+set by the <code>liq_unit</code> argument.</p>
+<p>Both streams come back at <code>temp_K</code> whatever they went in at. The heat that implies is
+not reported; use <code>VaporLiquidEquilibrium_Adiabatic</code> if you want the temperature the
+two phases would actually reach.</p>
+</details>
 
 
 
@@ -2151,6 +3065,37 @@ fractions were already consistent.</p>
 
 
 
+        <p>Brings a gas and a liquid into equilibrium with each other, with no heat exchanged.</p>
+<p>As <code>VaporLiquidEquilibrium_Isothermal</code>, except that you do not say what the temperature
+is. The two phases come out at a common temperature found from the energy balance, so
+a hot gas meeting cold water warms the water and cools itself, and any heat of
+absorption or evaporation is accounted for on the way.</p>
+<p><strong><code>react(GasStreamIn, LiquidStreamIn, lr=0.75)</code></strong> returns <code>(GasStream, LiquidStream)</code>,
+both at the same solved temperature.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same ammonia scrub, but with the gas entering at 313.15 K and the water at
+293.15 K instead of both being pinned.</p>
+<div class="highlight"><pre><span></span><code><span class="n">gas</span><span class="p">,</span> <span class="n">liq</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">VaporLiquidEquilibrium_Adiabatic</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span>
+    <span class="n">GasStreamIn</span><span class="o">=</span><span class="n">flue</span><span class="p">,</span> <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">water</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>                      <span class="c1"># [295.921   ]  K</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>                 <span class="c1"># [295.921   ]  K, the same</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span>   <span class="c1"># [0.00226177]</span>
+</code></pre></div>
+<p>The two phases meet at 295.9 K, much nearer the water than the gas, because 2000 kg/h
+of water carries far more heat capacity than 100 kmol/h of flue gas.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Heat capacities are required on both streams - <code>load_heat_capacity_kJ_kgK</code> on the
+liquid and <code>load_heat_capacity_kJ_kmolK</code> on the gas - or the temperature cannot be
+solved.</p>
+<p>This is the class <code>VaporLiquidEquilibrium_EquilibriumStages</code> uses for each of its
+stages.</p>
+</details>
 
 
 
@@ -2197,6 +3142,81 @@ fractions were already consistent.</p>
 
 
 
+        <p>A counter-current cascade of ideal stages.</p>
+<p>Gas enters at the bottom and liquid at the top, they meet on each stage, and the
+cascade is swept up and down until the whole thing stops moving. Each stage is a
+<code>VaporLiquidEquilibrium_Adiabatic</code>, so every stage finds its own temperature.</p>
+<p>This is the quick way to size a separation in stages rather than in metres. For a real
+column with packing, a height and a mass transfer rate, use
+<code>Column_StructuredPacking_CounterCurrent</code> instead.</p>
+<p><strong><code>__init__(num_of_stages)</code></strong> then
+<strong><code>react(GasStreamIn, LiquidStreamIn)</code></strong> returns <code>(GasStream, LiquidStream)</code> - the gas
+leaving the top and the liquid leaving the bottom.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Scrubbing 5000 ppm of ammonia from 100 kmol/h of flue gas with 2000 kg/h of water.</p>
+<div class="highlight"><pre><span></span><code><span class="n">gas</span><span class="p">,</span> <span class="n">liq</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">VaporLiquidEquilibrium_EquilibriumStages</span><span class="p">(</span><span class="n">num_of_stages</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span><span class="o">.</span><span class="n">react</span><span class="p">(</span>
+    <span class="n">GasStreamIn</span><span class="o">=</span><span class="n">flue</span><span class="p">,</span> <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">water</span><span class="p">)</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span>   <span class="c1"># [0.00050009]  90% removed</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span>    <span class="c1"># [0.00384677]</span>
+</code></pre></div>
+<p>Adding stages to the same duty:</p>
+<table>
+<thead>
+<tr>
+<th>stages</th>
+<th>NH3 out</th>
+<th>removal</th>
+<th>liquid NH3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.00226177</td>
+<td>54.8%</td>
+<td>0.00232865</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0.00092772</td>
+<td>81.4%</td>
+<td>0.00348111</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0.00050009</td>
+<td>90.0%</td>
+<td>0.00384677</td>
+</tr>
+<tr>
+<td>10</td>
+<td>0.00015623</td>
+<td>96.9%</td>
+<td>0.00414705</td>
+</tr>
+</tbody>
+</table>
+<p>The liquid leaves richer as stages are added as well as the gas leaving leaner, which
+is what counter-current buys you over a single stage.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>There is no <code>lr</code>. Each stage uses the default of the adiabatic stage beneath it.</p>
+<p>Cost grows faster than the stage count - 10 stages took about 1 s against 0.3 s for 5
+on the case above - because every sweep solves every stage.</p>
+<p>The cascade keeps its internal streams between calls, so calling <code>react</code> again starts
+from the previous answer rather than from scratch. On the five stage case above that
+takes a repeat call from about 0.30 s to 0.025 s, which is worth a lot when sweeping a
+parameter.</p>
+<p>One consequence: the sweeps stop when nothing moves by more than 1%, so calling <code>react</code>
+twice with identical inlets refines the same answer a little further rather than
+repeating it. Expect the last digits to move between calls. Build a fresh object if you
+need a run that does not depend on what came before.</p>
+</details>
 
 
 
@@ -2244,6 +3264,68 @@ fractions were already consistent.</p>
 
 
 
+        <p>A continuous stirred tank at steady state and fixed temperature.</p>
+<p>Perfectly mixed, so the contents are the outlet. Feed in, product out, rate reactions
+running on the whole volume, and any instantaneous reactions held at equilibrium
+throughout. Solves straight for the steady state rather than integrating to it - use
+<code>LiquidCSTR_Isothermal_Dynamic</code> if you want the approach as well as the destination.</p>
+<p><strong><code>__init__(volume_m3)</code></strong> then <strong><code>react(LiquidStreamIn, lr=0.25)</code></strong> returns a
+<code>LiquidStream</code>.</p>
+<p>Residence time is volume over volumetric feed rate, and that is what sets conversion.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>1000 kg/h of 2 wt% A, reacting <code>A = B</code> with a 10 min half-life forward and an
+equilibrium 20:1 in favour of B.</p>
+<div class="highlight"><pre><span></span><code><span class="n">out</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidCSTR_Isothermal</span><span class="p">(</span><span class="n">volume_m3</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.20</span><span class="p">]))</span><span class="o">.</span><span class="n">react</span><span class="p">(</span>
+    <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;B&quot;</span><span class="p">)</span>   <span class="c1"># [0.008912]  44.6% converted</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>volume</th>
+<th>residence time</th>
+<th>conversion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.05 m3</td>
+<td>3 min</td>
+<td>17.1%</td>
+</tr>
+<tr>
+<td>0.20 m3</td>
+<td>12 min</td>
+<td>44.6%</td>
+</tr>
+<tr>
+<td>1.00 m3</td>
+<td>60 min</td>
+<td>77.6%</td>
+</tr>
+</tbody>
+</table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><strong>A strictly irreversible reaction will crash this class.</strong> A rate law returning
+exactly zero backwards puts a <code>log(0)</code> in the residual and the solve dies with
+<code>LinAlgError: SVD did not converge</code>. Give the reverse direction a small non-zero rate.
+The fault is in the infinite-reactor warm start, so it happens whatever <code>volume_m3</code>
+you pass.</p>
+<p>The solve runs twice: once at infinite volume, which is pure equilibrium and easy, then
+again at the volume you asked for, starting from that answer. That warm start is what
+makes a fast reaction converge at all. <code>reactors = [np.inf, 1.0]</code> in the source is the
+list of steps, and intermediate values can be added there if a stiff case will not
+settle.</p>
+<p>Convergence is declared when the Newton step falls below 0.5% of the composition, so
+do not read more than about three significant figures off the result.</p>
+<p><code>lr</code> is the Newton step fraction. Lower it if the solve oscillates.</p>
+</details>
 
 
 
@@ -2290,6 +3372,70 @@ fractions were already consistent.</p>
 
 
 
+        <p>A continuous stirred tank at steady state, with an energy balance.</p>
+<p>As <code>LiquidCSTR_Isothermal</code>, except the outlet temperature is solved rather than given.
+Heat of reaction stays in the liquid, and a jacket duty can be added or removed.
+Despite the name it is not restricted to adiabatic operation - pass <code>heat_kW=0</code> for
+that, or a duty for a jacketed tank.</p>
+<p>Composition and temperature are solved together, which matters as soon as the rate
+depends on temperature: a hotter tank reacts faster, which makes it hotter still.</p>
+<p><strong><code>__init__(volume_m3)</code></strong> then <strong><code>react(LiquidStreamIn, heat_kW, lr=0.25)</code></strong> returns a
+<code>LiquidStream</code>.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same 0.20 m3 tank and 1000 kg/h feed, now with a 60 MJ/kmol exothermic reaction and
+an Arrhenius rate at 50 kJ/mol.</p>
+<div class="highlight"><pre><span></span><code><span class="n">out</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidCSTR_Adiabatic</span><span class="p">(</span><span class="n">volume_m3</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.20</span><span class="p">]))</span><span class="o">.</span><span class="n">react</span><span class="p">(</span>
+    <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span> <span class="n">heat_kW</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">]),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>              <span class="c1"># [299.554 ]  K, feed was 298.15</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;B&quot;</span><span class="p">)</span>   <span class="c1"># [0.009361]  46.8% converted</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>duty</th>
+<th>outlet T</th>
+<th>conversion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>-20 kW</td>
+<td>280.7 K</td>
+<td>19.1%</td>
+</tr>
+<tr>
+<td>0 kW</td>
+<td>299.6 K</td>
+<td>46.8%</td>
+</tr>
+<tr>
+<td>+20 kW</td>
+<td>318.3 K</td>
+<td>72.3%</td>
+</tr>
+</tbody>
+</table>
+<p>Cooling the same tank by 20 kW costs more than half the conversion, because the rate
+falls with temperature faster than the extra residence time can make up.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><strong>A strictly irreversible reaction will crash this class</strong>, for the same reason as
+<code>LiquidCSTR_Isothermal</code> - see that class. Give the reverse direction a small non-zero
+rate.</p>
+<p>A heat capacity is required, loaded with <code>load_heat_capacity_kJ_kgK</code>.</p>
+<p>Heat of reaction for the instantaneous reactions is derived by van't Hoff from the
+temperature dependence of their equilibrium constants. A constant written as a fixed
+number carries no heat. Rate reactions take theirs from
+<code>exothermic_heat_kJ_kmol</code> instead, which is given directly.</p>
+<p>An exothermic reaction in a poorly cooled tank can have more than one steady state.
+Nothing here will tell you that - the solver returns whichever one it reaches from the
+warm start. If that matters, sweep the duty and watch for a jump.</p>
+</details>
 
 
 
@@ -2336,6 +3482,83 @@ fractions were already consistent.</p>
 
 
 
+        <p>A boiling stirred tank at steady state.</p>
+<p><code>LiquidCSTR_Adiabatic</code> and <code>LiquidEquilibrium_QPFlash</code> in one: a tank that reacts and
+boils at the same time, at a given duty and pressure. Reaction, energy balance and the
+vapour-liquid split are solved together, which they have to be - boiling pins the
+temperature, the temperature sets the rate, and the rate releases more heat.</p>
+<p>This is a reactive flash drum, a reboiler with chemistry in it, or any vessel where
+the duty is large enough to take the contents to their boiling point.</p>
+<p><strong><code>__init__(volume_m3)</code></strong> then
+<strong><code>react(LiquidStreamIn, heat_kW, pressure_bara, lr, flash_always_occur)</code></strong> returns
+<code>(GasStream, LiquidStream)</code>.</p>
+<ul>
+<li><code>flash_always_occur</code> - set <code>False</code> if any sample may stay below its boiling point.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A 0.20 m3 tank, 1000 kg/h of 2 wt% A reacting <code>A = B</code>, held at 1 bara.</p>
+<div class="highlight"><pre><span></span><code><span class="n">gas</span><span class="p">,</span> <span class="n">liq</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidCSTR_QPFlash</span><span class="p">(</span><span class="n">volume_m3</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.20</span><span class="p">]))</span><span class="o">.</span><span class="n">react</span><span class="p">(</span>
+    <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span> <span class="n">heat_kW</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">200.0</span><span class="p">]),</span> <span class="n">pressure_bara</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">]),</span>
+    <span class="n">lr</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">flash_always_occur</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">liq</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>             <span class="c1"># [372.916]  K</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">get_gas_flow_kmol_h</span><span class="p">()</span>             <span class="c1"># [ 10.466]  kmol/h</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>          <span class="c1"># [811.60 ]  kg/h</span>
+<span class="n">liq</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;B&quot;</span><span class="p">)</span>  <span class="c1"># [  0.023465]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>duty</th>
+<th>outlet T</th>
+<th>vapour</th>
+<th>liquid out</th>
+<th>w(B)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 kW</td>
+<td>299.6 K</td>
+<td>none</td>
+<td>1000.0 kg/h</td>
+<td>0.009361</td>
+</tr>
+<tr>
+<td>200 kW</td>
+<td>372.9 K</td>
+<td>10.5 kmol/h</td>
+<td>811.6 kg/h</td>
+<td>0.023465</td>
+</tr>
+<tr>
+<td>600 kW</td>
+<td>373.4 K</td>
+<td>45.3 kmol/h</td>
+<td>184.7 kg/h</td>
+<td>0.103120</td>
+</tr>
+</tbody>
+</table>
+<p>Past the boiling point the temperature stops moving and the duty goes into vapour
+instead. B is then concentrated twice over - more of it is made because the tank is
+hotter, and what is left behind is boiled down.</p>
+<p>With no duty the answer is identical to <code>LiquidCSTR_Adiabatic</code> on the same tank,
+299.554 K and 0.009361, which is the check that the two paths agree.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Vapour pressures on the feed are what allow anything to boil -
+<code>add_vapor_pressure_bara_raoult</code> for solvents, <code>add_vapor_pressure_bara_henry</code> for
+dissolved gases. Without them the tank simply heats up.</p>
+<p>The same irreversible-reaction limitation applies as in <code>LiquidCSTR_Isothermal</code>, since
+the tank underneath is <code>LiquidCSTR_Adiabatic</code>. Give the reverse direction a small
+non-zero rate.</p>
+<p><code>lr</code> has no default here - pass it explicitly. 0.25 is a reasonable starting point.</p>
+</details>
 
 
 
@@ -2382,6 +3605,53 @@ fractions were already consistent.</p>
 
 
 
+        <p>A stirred tank integrated forward in time at fixed temperature.</p>
+<p>Takes the tank contents as a <code>LiquidBulk</code>, advances them by one block of time, and
+hands them back. Call it in a loop to get a trajectory. Set both flows to zero and it
+is a closed batch; give it a feed and a draw and it is a continuous tank starting up,
+being disturbed, or shutting down.</p>
+<p>Instantaneous reactions are held at equilibrium at every step rather than integrated,
+so a fast binding or dissociation does not force a small time step.</p>
+<p><strong><code>react(LiquidBulkInit, LiquidStreamIn, flow_out_kg_h, step_size_tot_s, step_size_s,
+lr=0.25)</code></strong> returns <code>(LiquidBulk, LiquidStream)</code> - the contents at the end of the block
+and the same thing expressed as the outlet stream.</p>
+<ul>
+<li><code>step_size_tot_s</code> - how far to advance in this call.</li>
+<li><code>step_size_s</code> - the largest internal step. The solver will take smaller ones when
+  something is moving quickly.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A 0.2 m3 tank starting free of A, fed 1000 kg/h of 2 wt% A, stepped forward in two
+minute blocks.</p>
+<div class="highlight"><pre><span></span><code><span class="n">tank</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidStream_to_LiquidBulk</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">quantity_kg</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">200.0</span><span class="p">]))</span>
+<span class="n">reactor</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidCSTR_Isothermal_Dynamic</span><span class="p">()</span>
+<span class="n">log</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidBulkLog</span><span class="p">(</span><span class="n">tank</span><span class="p">)</span>
+
+<span class="k">while</span> <span class="n">now</span> <span class="o">&lt;</span> <span class="n">stop</span><span class="p">:</span>
+    <span class="n">tank</span><span class="p">,</span> <span class="n">outlet</span> <span class="o">=</span> <span class="n">reactor</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidBulkInit</span><span class="o">=</span><span class="n">tank</span><span class="p">,</span> <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span>
+                                 <span class="n">flow_out_kg_h</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">]),</span>
+                                 <span class="n">step_size_tot_s</span><span class="o">=</span><span class="mf">120.0</span><span class="p">,</span> <span class="n">step_size_s</span><span class="o">=</span><span class="mf">120.0</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tank</span><span class="p">)</span>
+
+<span class="n">tank</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;B&quot;</span><span class="p">)</span>   <span class="c1"># [0.008866] after 80 min</span>
+</code></pre></div>
+<p>That settles on 0.008866 against 0.008912 from <code>LiquidCSTR_Isothermal</code> on the same
+duty - agreeing to within that class's 0.5% convergence tolerance.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Unlike the steady-state tanks, this class takes strictly irreversible reactions without
+complaint. There is no logarithm in its residual.</p>
+<p>Discrete events - a dose, a charge, an injection - are applied to the bulk between
+calls rather than written as reactions. Change the mass fractions, renormalise, and
+carry on.</p>
+<p>Mass is not conserved by the call. Feed and draw change the tank contents, so read
+<code>get_solution_quantum_kg</code> back rather than assuming it held.</p>
+<p>Collect the trajectory with <code>LiquidBulkLog</code> rather than by hand.</p>
+</details>
 
 
 
@@ -2428,6 +3698,45 @@ fractions were already consistent.</p>
 
 
 
+        <p>A stirred tank integrated forward in time, with an energy balance.</p>
+<p>As <code>LiquidCSTR_Isothermal_Dynamic</code>, except the temperature is a state as well. Heat of
+reaction stays in the liquid, a jacket duty can be added, and the feed carries its own
+enthalpy in. Use it for start-up, for a batch that heats itself, or for anything where
+the question is whether a tank runs away rather than where it settles.</p>
+<p><strong><code>react(LiquidBulkInit, LiquidStreamIn, flow_out_kg_h, heat_kW, step_size_tot_s,
+step_size_s, lr=0.25)</code></strong> returns <code>(LiquidBulk, LiquidStream)</code>.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same 0.2 m3 tank and feed as the isothermal version, now letting the temperature
+find itself.</p>
+<div class="highlight"><pre><span></span><code><span class="n">tank</span><span class="p">,</span> <span class="n">outlet</span> <span class="o">=</span> <span class="n">reactor</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidBulkInit</span><span class="o">=</span><span class="n">tank</span><span class="p">,</span> <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span>
+                             <span class="n">flow_out_kg_h</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">]),</span> <span class="n">heat_kW</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">]),</span>
+                             <span class="n">step_size_tot_s</span><span class="o">=</span><span class="mf">120.0</span><span class="p">,</span> <span class="n">step_size_s</span><span class="o">=</span><span class="mf">120.0</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+
+<span class="n">tank</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;B&quot;</span><span class="p">)</span>   <span class="c1"># [0.009312]  after 80 min</span>
+<span class="n">tank</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>              <span class="c1"># [299.547 ]  K</span>
+</code></pre></div>
+<p>Against <code>LiquidCSTR_Adiabatic</code> on the same duty, which gives 0.009361 and 299.554 K.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Temperature and composition are solved simultaneously at each step, not iterated
+against each other. The heat released by the instantaneous reactions is not known until
+the composition is projected onto the equilibrium manifold, but it drives the
+temperature, which moves the equilibrium constants, which moves the projection. Writing
+both equations together leaves a single division.</p>
+<p>That matters near thermal runaway. An iterative scheme stops converging exactly when
+the heat released per degree approaches the heat capacity of the tank, which is the
+case this class exists to capture.</p>
+<p>Feed and draw are not reactions, and their enthalpy is kept out of the heat of
+reaction. Mixing fresh feed into the tank is not a reaction even when the solver has to
+move the composition onto the equilibrium manifold afterwards.</p>
+<p>Energy closes to about 1e-13 relative on a closed batch, and an applied jacket duty
+matches <code>Q / (m * cp)</code> exactly.</p>
+<p>A heat capacity is required, loaded with <code>load_heat_capacity_kJ_kgK</code>.</p>
+</details>
 
 
 
@@ -2462,98 +3771,6 @@ fractions were already consistent.</p>
 
 
 
-<h3 id="testlablib.testlablib.main.GasPFR_Isothermal_Isobaric" class="doc doc-heading">
-            <span class="doc doc-object-name doc-class-name">testlablib.testlablib.main.GasPFR_Isothermal_Isobaric</span>
-
-
-<a href="#testlablib.testlablib.main.GasPFR_Isothermal_Isobaric" class="headerlink" title="Permanent link">&para;</a></h3>
-
-
-    <div class="doc doc-contents first">
-            <p class="doc doc-class-bases">
-              Bases: <code><span title="testlablib.testlablib.main._Stochiometry">_Stochiometry</span></code>, <code><span title="testlablib.testlablib.main.Serializer">Serializer</span></code>, <code><span title="testlablib.testlablib.main._GasEquilibrium">_GasEquilibrium</span></code>, <code><span title="testlablib.testlablib.main._StreamFunctions">_StreamFunctions</span></code></p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-
-
-  </div>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-class">
-
-
-
-<h3 id="testlablib.testlablib.main.GasPFR_Adiabatic_Isobaric" class="doc doc-heading">
-            <span class="doc doc-object-name doc-class-name">testlablib.testlablib.main.GasPFR_Adiabatic_Isobaric</span>
-
-
-<a href="#testlablib.testlablib.main.GasPFR_Adiabatic_Isobaric" class="headerlink" title="Permanent link">&para;</a></h3>
-
-
-    <div class="doc doc-contents first">
-            <p class="doc doc-class-bases">
-              Bases: <code><span title="testlablib.testlablib.main._Stochiometry">_Stochiometry</span></code>, <code><span title="testlablib.testlablib.main.Serializer">Serializer</span></code>, <code><span title="testlablib.testlablib.main._GasEquilibrium">_GasEquilibrium</span></code>, <code><span title="testlablib.testlablib.main._StreamFunctions">_StreamFunctions</span></code></p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-
-
-  </div>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-class">
-
-
-
 <h3 id="testlablib.testlablib.main.LiquidPFR_Isothermal" class="doc doc-heading">
             <span class="doc doc-object-name doc-class-name">testlablib.testlablib.main.LiquidPFR_Isothermal</span>
 
@@ -2567,6 +3784,47 @@ fractions were already consistent.</p>
 
 
 
+        <p>A plug flow reactor at fixed temperature.</p>
+<p>Liquid moves down a tube without mixing back, so composition changes with distance and
+every element of fluid sees the same history. Integrated along the length rather than
+solved at a point. Instantaneous reactions are held at equilibrium at every position.</p>
+<p><strong><code>__init__(position_m, cross_sectional_area_m2)</code></strong> then
+<strong><code>react(LiquidStreamIn, step_size_m, lr=0.75)</code></strong> returns a <code>LiquidStream</code>.</p>
+<ul>
+<li><code>position_m</code> and <code>cross_sectional_area_m2</code> are arrays of the same length, giving the
+  area at each position. Two points is a plain tube; more lets the bore change along
+  the length, and the area is interpolated between them.</li>
+<li><code>step_size_m</code> - the largest marching step. Smaller steps are taken automatically
+  where something is moving quickly.</li>
+</ul>
+<p>After the call, <code>self.LiquidStream</code> holds the profile along the tube and
+<code>self.LiquidStream.position_m</code> the positions it was sampled at.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same duty as the stirred tanks - 1000 kg/h of 2 wt% A reacting <code>A = B</code> in 0.2 m3 -
+but as a 10 m tube of 0.02 m2 instead of a tank.</p>
+<div class="highlight"><pre><span></span><code><span class="n">tube</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidPFR_Isothermal</span><span class="p">(</span><span class="n">position_m</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]),</span>
+                                <span class="n">cross_sectional_area_m2</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">]))</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">tube</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span> <span class="n">step_size_m</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;B&quot;</span><span class="p">)</span>   <span class="c1"># [0.011109]  55.5% converted</span>
+</code></pre></div>
+<p><code>LiquidCSTR_Isothermal</code> of the same volume gives 44.6%. The tube wins because a stirred
+tank runs entirely at its outlet composition, where A is already depleted and the rate
+is therefore low, while the tube spends its first metres at the full feed
+concentration. That gap widens with conversion and with reaction order.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Unlike the steady-state stirred tanks, this class takes strictly irreversible reactions
+without complaint. It marches rather than solving a residual, so there is no logarithm
+to divide by zero.</p>
+<p>Residence time is not an argument. It follows from the volume and the volumetric flow,
+and the volumetric flow follows from the density, so a density that changes with
+composition changes the residence time as well.</p>
+</details>
 
 
 
@@ -2613,6 +3871,39 @@ fractions were already consistent.</p>
 
 
 
+        <p>A plug flow reactor with no heat exchanged through the wall.</p>
+<p>As <code>LiquidPFR_Isothermal</code>, except the temperature is integrated along the tube as well.
+Heat of reaction stays in the liquid, so an exothermic reaction leaves a temperature
+profile rising from inlet to outlet, and the rate rises with it.</p>
+<p><strong><code>__init__(position_m, cross_sectional_area_m2)</code></strong> then
+<strong><code>react(LiquidStreamIn, step_size_m, lr=0.75)</code></strong> returns a <code>LiquidStream</code>.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same 10 m tube, now letting the temperature run.</p>
+<div class="highlight"><pre><span></span><code><span class="n">tube</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidPFR_Adiabatic</span><span class="p">(</span><span class="n">position_m</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]),</span>
+                               <span class="n">cross_sectional_area_m2</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">]))</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">tube</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">feed</span><span class="p">,</span> <span class="n">step_size_m</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;B&quot;</span><span class="p">)</span>   <span class="c1"># [0.011575]  57.9% converted</span>
+<span class="n">out</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>              <span class="c1"># [299.886 ]  K, inlet was 298.15</span>
+</code></pre></div>
+<p>The profile along the tube is in <code>tube.LiquidStream</code> against
+<code>tube.LiquidStream.position_m</code>, which is usually what you want to plot - the outlet
+value alone hides whether the temperature climbed smoothly or ran away somewhere in
+the middle.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A heat capacity is required, loaded with <code>load_heat_capacity_kJ_kgK</code>.</p>
+<p>The marching step is limited so the temperature cannot move more than about 5 K in one
+step, on top of the composition limit. A runaway therefore shows up as a very slow run
+rather than as an error.</p>
+<p>Heat of reaction for the rate reactions comes from <code>exothermic_heat_kJ_kmol</code>. For the
+instantaneous ones it is derived by van't Hoff from how their equilibrium constants
+move with temperature, so a constant written as a fixed number carries no heat.</p>
+</details>
 
 
 
@@ -2660,6 +3951,51 @@ fractions were already consistent.</p>
 
 
 
+        <p>Gas and liquid flowing past each other in opposite directions, exchanging mass and
+heat along the way.</p>
+<p>The general counter-current contactor, with the cross sectional area free to vary
+along the length - a venturi, a rotating packed bed, anything that is not a plain
+cylinder. For a straight column of structured packing use
+<code>Column_StructuredPacking_CounterCurrent</code>, which is this class with the geometry
+filled in.</p>
+<p>Counter-current flow makes this a two point boundary value problem: the gas condition
+is known at the bottom, the liquid at the top, and neither can be integrated from one
+end without knowing the other. That is why it needs epochs rather than a single pass,
+and why it is slower than the co-current version.</p>
+<p><strong><code>__init__(position_m, cross_sectional_area_m2, void_fraction_m3_m3)</code></strong> then
+<strong><code>react(GasStreamIn, LiquidStreamIn, epochs, lr)</code></strong> returns
+<code>(GasStream, LiquidStream)</code> - the gas leaving the top and the liquid leaving the
+bottom.</p>
+<p>Four things must be attached before it will run:</p>
+<ul>
+<li><code>add_mass_transfer_kmol_m3s</code> - once per component that crosses the interface, with
+  its rate and optionally its heat of absorption.</li>
+<li><code>add_heat_transfer_kW_m3</code> - sensible heat between the two phases.</li>
+<li><code>add_liquid_holdup_m3_m3</code> - what fraction of the void is liquid.</li>
+<li><code>add_pressure_drop_Pa_m</code> - zero is acceptable if you do not care.</li>
+</ul>
+<p>After the call, <code>self.GasStream</code> and <code>self.LiquidStream</code> hold the profiles along the
+length, which is usually more interesting than the outlet alone.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>See the worked absorber in the main README: 25000 ppm of ammonia scrubbed from up to
+5000 Nm3/h of air with 5000 kg/h of acidified water, over 20 gas flows at once.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>epochs</code> is a fixed iteration count, not a tolerance. Too few and you get a plausible
+but under-converged answer with no warning: on the README absorber, 200 epochs gives
+96.65% capture at the highest gas flow and 2000 epochs gives 98.00%. The only way to
+know you have enough is to raise it until the answer stops moving.</p>
+<p><code>GasLiquidContactor_PFR_CounterCurrent_Newton</code> avoids that. It solves every height
+simultaneously instead of passing information one height per epoch, reaching the
+2000 epoch answer in about the time this class takes for 200.</p>
+<p>Information travels one height per epoch here, so the epochs you need grow with
+<code>num_of_heights</code>. Doubling the resolution roughly doubles the work per epoch and the
+epochs required.</p>
+</details>
 
 
 
@@ -2706,6 +4042,64 @@ fractions were already consistent.</p>
 
 
 
+        <p><code>GasLiquidContactor_PFR_CounterCurrent</code> solved all at once instead of by sweeping.</p>
+<p>Same geometry, same attachments, same answer - a different solver. The plain class
+updates each height from its neighbours, so information crawls along the column one
+height per epoch and a hundred heights need hundreds of epochs. This one treats every
+height as unknown at the same time and solves the whole boundary value problem with
+Newton's method, so the column converges in a handful of iterations whatever its
+resolution.</p>
+<p><strong><code>react(GasStreamIn, LiquidStreamIn, epochs=100, lr=0.75, tol=10**(-6))</code></strong> returns
+<code>(GasStream, LiquidStream)</code>.</p>
+<ul>
+<li><code>epochs</code> is now a ceiling rather than a count - it stops at <code>tol</code> and warns if it
+  runs out first.</li>
+<li><code>tol</code> - convergence tolerance on the residual.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The README absorber, 100 heights and 20 gas flows:</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>time</th>
+<th>capture at the highest flow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plain, 200 epochs</td>
+<td>2.4 s</td>
+<td>96.65%</td>
+</tr>
+<tr>
+<td>plain, 2000 epochs</td>
+<td>19.7 s</td>
+<td>98.00%</td>
+</tr>
+<tr>
+<td>Newton</td>
+<td>2.2 s</td>
+<td>98.00%</td>
+</tr>
+</tbody>
+</table>
+<p>The converged answer at roughly the cost of the under-converged one.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Prefer this class unless you have a reason not to. The advantage grows with
+<code>num_of_heights</code>, because the sweeping solver needs more epochs as the column is cut
+finer while this one does not.</p>
+<p>Unlike the plain class it tells you when it has not converged, rather than silently
+returning whatever it had reached.</p>
+<p>The Jacobian is built by perturbation, so no derivatives are needed from you - the
+mass and heat transfer functions you attach can be as awkward as the correlation
+requires.</p>
+</details>
 
 
 
@@ -2752,6 +4146,31 @@ fractions were already consistent.</p>
 
 
 
+        <p>Gas and liquid flowing the same way, exchanging mass and heat along the length.</p>
+<p>The co-current counterpart of <code>GasLiquidContactor_PFR_CounterCurrent</code>, with the cross
+sectional area free to vary. Both phases enter at the same end, so their conditions
+are known at the same place and the whole thing integrates forward in one pass. No
+epochs, no boundary value problem, and much quicker than counter-current.</p>
+<p>The cost is separation. Both phases approach the same equilibrium as they travel
+together, so the best a co-current contactor can do is one equilibrium stage, where a
+counter-current one of the same length can do far better. Use it where that is the
+real arrangement - a quench, a venturi scrubber, a spray in a duct - not as a cheap
+approximation of a column.</p>
+<p><strong><code>__init__(position_m, cross_sectional_area_m2, void_fraction_m3_m3)</code></strong> then
+<strong><code>react(GasStreamIn, LiquidStreamIn, step_size_m, lr)</code></strong> returns
+<code>(GasStream, LiquidStream)</code>.</p>
+<p>The same four attachments are required as for the counter-current class:
+<code>add_mass_transfer_kmol_m3s</code>, <code>add_heat_transfer_kW_m3</code>, <code>add_liquid_holdup_m3_m3</code>
+and <code>add_pressure_drop_Pa_m</code>.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>step_size_m</code> is the largest marching step; smaller ones are taken where something is
+moving quickly. There is no epoch count because nothing is being iterated.</p>
+<p>Profiles along the length are in <code>self.GasStream</code> and <code>self.LiquidStream</code> after the
+call.</p>
+</details>
 
 
 
@@ -2798,6 +4217,34 @@ fractions were already consistent.</p>
 
 
 
+        <p>A straight column of structured packing, counter-current.</p>
+<p><code>GasLiquidContactor_PFR_CounterCurrent</code> with the geometry of a real column instead of
+an arbitrary profile: a height, a constant cross section, and the packing description
+your transfer correlations need.</p>
+<p><strong><code>__init__(height_m, num_of_heights, cross_sectional_area_m2, void_fraction_m3_m3,
+packing_area_m2_m3, corrugation_angle_degree)</code></strong> then
+<strong><code>react(GasStreamIn, LiquidStreamIn, epochs, lr)</code></strong>.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="n">absorber</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">Column_StructuredPacking_CounterCurrent</span><span class="p">(</span>
+    <span class="n">height_m</span><span class="o">=</span><span class="mf">5.6</span><span class="p">,</span> <span class="n">num_of_heights</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">cross_sectional_area_m2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+    <span class="n">void_fraction_m3_m3</span><span class="o">=</span><span class="mf">0.98</span><span class="p">,</span> <span class="n">packing_area_m2_m3</span><span class="o">=</span><span class="mi">350</span><span class="p">,</span> <span class="n">corrugation_angle_degree</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+</code></pre></div>
+<p>The worked absorber in the main README builds on exactly this.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>epochs</code> is a count, not a tolerance, and an under-converged column looks like a
+converged one. On the README absorber 200 epochs gives 96.65% capture at the highest
+gas flow against 98.00% at 2000 - a difference large enough to change a design
+decision, with nothing to tell you which you are looking at.</p>
+<p><code>Column_StructuredPacking_CounterCurrent_Newton</code> takes the same arguments, reaches the
+2000 epoch answer in about the time this takes for 200, and says so when it has not
+converged. There is little reason to prefer this class except to reproduce an older
+result.</p>
+</details>
 
 
 
@@ -2844,6 +4291,34 @@ fractions were already consistent.</p>
 
 
 
+        <p>A straight column of structured packing, counter-current, solved all at once.</p>
+<p><code>Column_StructuredPacking_CounterCurrent</code> with the Newton solver of
+<code>GasLiquidContactor_PFR_CounterCurrent_Newton</code> underneath. The one to reach for when
+modelling a real absorber or stripper.</p>
+<p><strong><code>__init__(height_m, num_of_heights, cross_sectional_area_m2, void_fraction_m3_m3,
+packing_area_m2_m3, corrugation_angle_degree)</code></strong> then
+<strong><code>react(GasStreamIn, LiquidStreamIn, epochs=100, lr=0.75, tol=10**(-6))</code></strong>.</p>
+<p><code>num_of_heights</code> is how finely the column is cut. With this solver the cost of a finer
+column is close to linear, where the sweeping version needed more epochs as well as
+more work per epoch.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="n">absorber</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">Column_StructuredPacking_CounterCurrent_Newton</span><span class="p">(</span>
+    <span class="n">height_m</span><span class="o">=</span><span class="mf">5.6</span><span class="p">,</span> <span class="n">num_of_heights</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">cross_sectional_area_m2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+    <span class="n">void_fraction_m3_m3</span><span class="o">=</span><span class="mf">0.98</span><span class="p">,</span> <span class="n">packing_area_m2_m3</span><span class="o">=</span><span class="mi">350</span><span class="p">,</span> <span class="n">corrugation_angle_degree</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+</code></pre></div>
+<p>Then attach hydrodynamics, heat transfer and mass transfer as in the README absorber,
+and call <code>react</code>. On that case it captures 98.00% of the ammonia at the highest gas
+flow, in 2.2 s across 20 flows at once.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>packing_area_m2_m3</code> and <code>corrugation_angle_degree</code> are available to your own transfer
+correlations through <code>get_packing_area_m2_m3</code> and <code>get_corrugation_angle_degree</code>. The
+class does not assume a correlation of its own.</p>
+</details>
 
 
 
@@ -2890,6 +4365,23 @@ fractions were already consistent.</p>
 
 
 
+        <p>A straight column of structured packing, co-current.</p>
+<p><code>GasLiquidContactor_PFR_CoCurrent</code> with column geometry. Both phases enter at the same
+end, so it integrates forward in one pass and needs no epochs.</p>
+<p><strong><code>__init__(height_m, cross_sectional_area_m2, void_fraction_m3_m3,
+packing_area_m2_m3, corrugation_angle_degree)</code></strong> then
+<strong><code>react(GasStreamIn, LiquidStreamIn, step_size_m, lr)</code></strong>.</p>
+<p>There is no <code>num_of_heights</code> here, unlike the counter-current columns. The resolution
+follows from <code>step_size_m</code> instead, because the solution is marched rather than solved
+on a fixed grid.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A co-current column cannot out-perform one equilibrium stage however tall it is, since
+the two phases travel together and approach the same equilibrium. If you are modelling
+a column to get separation, you want the counter-current class.</p>
+</details>
 
 
 
@@ -2937,6 +4429,71 @@ fractions were already consistent.</p>
 
 
 
+        <p>A counter-current liquid heat exchanger, sized by area.</p>
+<p>Two liquid streams exchange heat through a wall, flowing in opposite directions. No
+mixing, no mass transfer, no reaction - heat only. Solved by effectiveness-NTU rather
+than by marching along the length, so it is a single algebraic step.</p>
+<p><strong><code>__init__(area_m2)</code></strong>, then <code>load_heat_transfer_coefficient_kW_m2K</code>, then
+<strong><code>react(LiquidStreamIn1, LiquidStreamIn2)</code></strong> returns <code>(LiquidStream, LiquidStream)</code>
+in the same order.</p>
+<p>After the call: <code>get_interface_area_m2</code>, <code>get_heat_transfer_coefficient_kW_m2K</code>,
+<code>get_logarithmic_mean_temperature_difference_K</code>, and <code>self.NTU</code>.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>1000 kg/h of water at 353.15 K against 1000 kg/h at 293.15 K, U = 1 kW/m2K.</p>
+<div class="highlight"><pre><span></span><code><span class="n">hx</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidHeatExchanger_CounterCurrent</span><span class="p">(</span><span class="n">area_m2</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">10.0</span><span class="p">]))</span>
+<span class="n">hx</span><span class="o">.</span><span class="n">load_heat_transfer_coefficient_kW_m2K</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">]))</span>
+<span class="n">hot_out</span><span class="p">,</span> <span class="n">cold_out</span> <span class="o">=</span> <span class="n">hx</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidStreamIn1</span><span class="o">=</span><span class="n">hot</span><span class="p">,</span> <span class="n">LiquidStreamIn2</span><span class="o">=</span><span class="n">cold</span><span class="p">)</span>
+
+<span class="n">hot_out</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>    <span class="c1"># [299.392]  K, in at 353.15</span>
+<span class="n">cold_out</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>   <span class="c1"># [346.908]  K, in at 293.15</span>
+<span class="n">hx</span><span class="o">.</span><span class="n">NTU</span>                           <span class="c1"># [  8.61 ]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>area</th>
+<th>NTU</th>
+<th>hot out</th>
+<th>cold out</th>
+<th>duty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 m2</td>
+<td>1.72</td>
+<td>315.2 K</td>
+<td>331.1 K</td>
+<td>44.1 kW</td>
+</tr>
+<tr>
+<td>10 m2</td>
+<td>8.61</td>
+<td>299.4 K</td>
+<td>346.9 K</td>
+<td>62.4 kW</td>
+</tr>
+</tbody>
+</table>
+<p>The streams cross: the cold one leaves hotter than the hot one does. Only
+counter-current flow can do that, and it is the whole reason for the arrangement -
+compare <code>LiquidHeatExchanger_CoCurrent</code>, which on the same duty stalls with both
+streams at 323.15 K.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Equal heat capacity rates on the two sides is a special case. The general
+effectiveness formula goes to 0/0 there, so it switches to <code>NTU / (1 + NTU)</code> within
+1e-6 of balanced. Worth knowing if you are reading the source and wondering about the
+branch.</p>
+<p>The heat transfer coefficient is whatever your function returns. Nothing here derives
+it from the flows, so fouling, velocity and geometry are yours to put in.</p>
+<p>No pressure drop and no phase change. A stream that would boil is simply heated past
+its boiling point.</p>
+</details>
 
 
 
@@ -2983,6 +4540,53 @@ fractions were already consistent.</p>
 
 
 
+        <p>A co-current liquid heat exchanger, sized by area.</p>
+<p>As <code>LiquidHeatExchanger_CounterCurrent</code> but with both streams flowing the same way.
+Same arguments, same returns, different effectiveness.</p>
+<p><strong><code>__init__(area_m2)</code></strong>, then <code>load_heat_transfer_coefficient_kW_m2K</code>, then
+<strong><code>react(LiquidStreamIn1, LiquidStreamIn2)</code></strong>.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same two water streams, 353.15 K against 293.15 K at 1000 kg/h each.</p>
+<table>
+<thead>
+<tr>
+<th>area</th>
+<th>NTU</th>
+<th>hot out</th>
+<th>cold out</th>
+<th>duty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 m2</td>
+<td>1.72</td>
+<td>324.1 K</td>
+<td>322.2 K</td>
+<td>33.7 kW</td>
+</tr>
+<tr>
+<td>10 m2</td>
+<td>8.61</td>
+<td>323.15 K</td>
+<td>323.15 K</td>
+<td>34.8 kW</td>
+</tr>
+</tbody>
+</table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Co-current flow cannot take either stream past the mixed mean temperature, because the
+driving force disappears when the two meet. At 10 m2 above both streams sit at
+323.15 K and adding area changes nothing - the exchanger has done all it can.</p>
+<p>Counter-current on the same 10 m2 moves 62.4 kW against 34.8 kW here, and gets the
+cold stream to 346.9 K. Use co-current only where the arrangement is forced on you,
+or where limiting the outlet temperature is the point.</p>
+</details>
 
 
 
@@ -3029,6 +4633,36 @@ fractions were already consistent.</p>
 
 
 
+        <p>Compresses a gas with no heat removed and no losses.</p>
+<p>The reversible adiabatic limit: all the shaft work goes into the gas, so it leaves
+hotter. Together with <code>GasCompressor_Isothermal</code> this brackets what a real machine
+does - a real compressor takes more work than the isothermal limit and leaves the gas
+cooler than the isentropic one.</p>
+<p><strong><code>react(GasStreamIn, pressure_out_bara)</code></strong> returns a <code>GasStream</code>, then
+<strong><code>get_compressor_power_kW()</code></strong> for the duty.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>100 kmol/h of nitrogen from 1 to 3 bara at 298.15 K.</p>
+<div class="highlight"><pre><span></span><code><span class="n">comp</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">GasCompressor_Isentropic</span><span class="p">()</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">GasStreamIn</span><span class="o">=</span><span class="n">gas</span><span class="p">,</span> <span class="n">pressure_out_bara</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">3.0</span><span class="p">]))</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>             <span class="c1"># [408.085]  K, up from 298.15</span>
+<span class="n">comp</span><span class="o">.</span><span class="n">get_compressor_power_kW</span><span class="p">()</span>   <span class="c1"># [ 88.864]  kW</span>
+</code></pre></div>
+<p>The isothermal machine on the same duty needs 75.6 kW and leaves the gas at 298.15 K.
+The 13 kW difference is the work that went into heating the nitrogen rather than
+compressing it.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>There is no isentropic efficiency argument. This is the ideal machine; scale the power
+yourself if you want a real one.</p>
+<p>The ratio of specific heats comes from the heat capacity you loaded with
+<code>load_heat_capacity_kJ_kmolK</code>, so a temperature dependent cp is honoured.</p>
+<p>No condensation. A gas compressed past its dew point stays a gas.</p>
+</details>
 
 
 
@@ -3075,6 +4709,32 @@ fractions were already consistent.</p>
 
 
 
+        <p>Compresses a gas while holding its temperature, removing the heat of compression.</p>
+<p>The reversible isothermal limit, and the least work any compressor can take between
+two pressures. A perfectly intercooled machine approaches it; a real one sits between
+this and <code>GasCompressor_Isentropic</code>.</p>
+<p><strong><code>react(GasStreamIn, pressure_out_bara)</code></strong> returns a <code>GasStream</code> at the inlet
+temperature, then <strong><code>get_compressor_power_kW()</code></strong> for the duty.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The same 100 kmol/h of nitrogen from 1 to 3 bara at 298.15 K.</p>
+<div class="highlight"><pre><span></span><code><span class="n">comp</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">GasCompressor_Isothermal</span><span class="p">()</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">comp</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">GasStreamIn</span><span class="o">=</span><span class="n">gas</span><span class="p">,</span> <span class="n">pressure_out_bara</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">3.0</span><span class="p">]))</span>
+
+<span class="n">out</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>             <span class="c1"># [298.15 ]  K, unchanged</span>
+<span class="n">comp</span><span class="o">.</span><span class="n">get_compressor_power_kW</span><span class="p">()</span>   <span class="c1"># [ 75.646]  kW</span>
+</code></pre></div>
+<p>Against 88.9 kW isentropic for the same compression - a 15% saving, which is why large
+compressors are intercooled.</p>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The heat removed to hold the temperature is not reported, only the shaft power. It is
+the same 13 kW the isentropic machine would have put into the gas.</p>
+<p>No condensation, and no intercooler staging - this is the limit, not a machine.</p>
+</details>
 
 
 
