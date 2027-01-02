@@ -1,0 +1,1428 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Simulation of physical and chemical processes">
+      
+      
+      
+      
+        <link rel="prev" href="..">
+      
+      
+        <link rel="next" href="../useful-formulas/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Getting Started - testlablib</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#getting-started" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="testlablib" class="md-header__button md-logo" aria-label="testlablib" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            testlablib
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Getting Started
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/vegardlarsen85/testlablib" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="testlablib" class="md-nav__button md-logo" aria-label="testlablib" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    testlablib
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/vegardlarsen85/testlablib" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#liquidstream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LiquidStream
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gasstream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GasStream
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gas-liquid-contactors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gas Liquid Contactors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#custom-reactors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom Reactors
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../useful-formulas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Useful Formulas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../the-mathematics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Mathematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#liquidstream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LiquidStream
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gasstream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GasStream
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gas-liquid-contactors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gas Liquid Contactors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#custom-reactors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom Reactors
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
+<h2 id="liquidstream">LiquidStream<a class="headerlink" href="#liquidstream" title="Permanent link">&para;</a></h2>
+<p>To get started, consider an simple example with Carbonic Acid.</p>
+<p>First we import the necessary libraries.  </p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">testlablib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span>
+</code></pre></div>
+<p>Next we create a LiquidStream Object which will eventually contain all the equations for configuring the solvent.
+The argument <em>solvent_id</em> is used by the library to calculate molality of solutes.</p>
+<div class="highlight"><pre><span></span><code><span class="n">sol</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidStream</span><span class="p">(</span><span class="n">solvent_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>Next we add all the species in the liquid.<br />
+Let's say our liquid mixture is a result of mixing K2CO3 and CO2 into water.
+<div class="highlight"><pre><span></span><code><span class="n">sol</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">44</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO3-2&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">charge</span><span class="o">=-</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;HCO3-&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">61</span><span class="p">,</span> <span class="n">charge</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;OH-&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">charge</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;K+&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">39</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</code></pre></div></p>
+<p>We add functions defining Heat Capacity, Density and Activity Coefficients. The Heat Capacity and Density 
+take a <em>LiquidStream</em> Object as argument, while Activity Coefficient take both a <em>LiquidStream</em> Object and an <em>id</em>
+(string) as arguments, since the various species in the solution have varying activity coefficients.  </p>
+<p>We also define the function <em>CO2Load</em> for convenience indicating the ratio CO2/K2CO3 added into the mixture.</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">CO2Load</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">x_CO2</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">x_Amine</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">C</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;CO2&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;HCO3-&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;CO3-2&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;K+&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">}</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;K+&quot;</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">C</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+        <span class="n">x_CO2</span> <span class="o">=</span> <span class="n">x_CO2</span> <span class="o">+</span> <span class="n">C</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">*</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">A</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+        <span class="n">x_Amine</span> <span class="o">=</span> <span class="n">x_Amine</span> <span class="o">+</span> <span class="n">A</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">*</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">a</span><span class="p">)</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="n">x_CO2</span> <span class="o">/</span> <span class="n">x_Amine</span>
+    <span class="k">return</span> <span class="n">alpha</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">heat_capacity_kJ_kgK</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">4.2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">density_kg_m3</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mi">1050</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">activity_coefficient</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">,</span> <span class="nb">id</span><span class="p">):</span>
+    <span class="n">I</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_ionic_strength_mol_kg</span><span class="p">()</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_specie_charge</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span>
+    <span class="n">log10_gamma</span> <span class="o">=</span> <span class="o">-</span> <span class="mf">0.51</span> <span class="o">*</span> <span class="n">z</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">I</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">I</span><span class="p">))</span>
+    <span class="n">gamma</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="n">log10_gamma</span>
+    <span class="k">return</span> <span class="n">gamma</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">load_heat_capacity_kJ_kgK</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">heat_capacity_kJ_kgK</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">load_density_kg_m3</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">density_kg_m3</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">load_activity_coefficient</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">activity_coefficient</span><span class="p">)</span>
+</code></pre></div>
+<hr />
+<p><strong>Remark Regarding Density</strong><br />
+Note that it's weight fractions that are stored as numerical values in a LiquidStream Object.<br />
+When for example molarity are needed it is calculated from weight fraction using formulas shown in section 4.<br />
+Consequently, in order to calculate molarity density are required.<br />
+The density cannot therefore be set as a function of molarities as a catch 22 case would emerge.<br />
+Instead weight fraction, molar fraction or molality should be used.  </p>
+<p><strong>Example of a well defined density function</strong><br />
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">density_kg_m3</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_specie_molality_mol_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;OH-&quot;</span><span class="p">)</span>
+    <span class="n">rho</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">m</span>
+    <span class="k">return</span> <span class="n">rho</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">load_density_kg_m3</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">density_kg_m3</span><span class="p">)</span>
+</code></pre></div></p>
+<p><strong>Example of a NOT well defined density function</strong><br />
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">density_kg_m3</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">sol</span><span class="o">.</span><span class="n">get_specie_molarity_kmol_m3</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;OH-&quot;</span><span class="p">)</span>
+    <span class="n">rho</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">c</span>
+    <span class="k">return</span> <span class="n">rho</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">load_density_kg_m3</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">density_kg_m3</span><span class="p">)</span>
+</code></pre></div></p>
+<hr />
+<p>Next the equilibrium constants of all the chemical reactions in liquid phase is defined. The functions returning 
+the equilibrium constants take a LiquidStream Object as argument. Adding the reactions to the Solvent is 
+achieved using the <em>add_rxn_insta method</em>. The <em>id</em> argument must be an unique string. The <em>stoch</em> argument 
+define the stochiometric coefficients of the reactions. It must be a negative number for reactants and positive 
+for products. The argument <em>unit</em> define wich concentration is used. The options are the following<br />
+- Molality = “m”<br />
+- Molarity = “c”<br />
+- Molar Fraction = “x”<br />
+- Weight Fraction = “w”<br />
+- None = None  </p>
+<p>As an example, the constraint given by the water self-dissociation reaction is given by following equation.<br />
+$K \cdot \gamma_{H_2O} x_{H_2O} = \gamma_{H^+} m_{H^+} \cdot \gamma_{OH^-} m_{OH^-} $  </p>
+<p>Were,<br />
+- <span class="arithmatex">\(x_{H_2O}\)</span> is the molar fraction of water 
+- <span class="arithmatex">\(m_{H^+}\)</span> is the molality of hydronium <span class="arithmatex">\([mol / kg \ H_2O]\)</span>
+- <span class="arithmatex">\(m_{H^+}\)</span> is the molality of hydroxide <span class="arithmatex">\([mol / kg \ H_2O]\)</span></p>
+<p>If the constraint for water self-dissociation instead had been defined without reference to the water molar 
+fraction as shown in equation below the unit of H2O would have been 
+set to <em>"None"</em> instead of “x” in the code below<br />
+$K \cdot \gamma_{H_2O} = \gamma_{H^+} m_{H^+} \cdot \gamma_{OH^-} m_{OH^-} $  </p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">water_autoprotolysis_eq_constant</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+    <span class="n">Kw</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mi">14</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">13445.9</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">298</span><span class="p">)</span> <span class="o">-</span> <span class="mf">22.48</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">T</span> <span class="o">/</span> <span class="mi">298</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">Kw</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">carbonic_acid_rxn_1_eq_const</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+    <span class="n">K</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mf">6.32</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">5139</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">298</span><span class="p">)</span> <span class="o">+</span> <span class="mf">14.5258479</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">T</span> <span class="o">/</span> <span class="mi">298</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">K</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">carbonic_acid_rxn_2_eq_const</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+    <span class="n">K</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mf">10.33</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">22062</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">298</span><span class="p">)</span> <span class="o">+</span> <span class="mf">67.264072</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">T</span> <span class="o">/</span> <span class="mi">298</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">K</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">add_rxn_insta</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O = H+ + OH-&quot;</span><span class="p">,</span>
+                  <span class="n">stoch</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;OH-&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+                  <span class="n">unit</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;OH-&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">},</span>
+                  <span class="n">equilibrium_constant</span><span class="o">=</span><span class="n">water_autoprotolysis_eq_constant</span><span class="p">)</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">add_rxn_insta</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2 + H2O = HCO3- + H+&quot;</span><span class="p">,</span>
+                  <span class="n">stoch</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;CO2&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;HCO3-&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+                  <span class="n">unit</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;CO2&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;HCO3-&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">},</span>
+                  <span class="n">equilibrium_constant</span><span class="o">=</span><span class="n">carbonic_acid_rxn_1_eq_const</span><span class="p">)</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">add_rxn_insta</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;HCO3- = CO3-2 + H+&quot;</span><span class="p">,</span>
+                  <span class="n">stoch</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;HCO3-&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;CO3-2&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+                  <span class="n">unit</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;HCO3-&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;CO3-2&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">},</span>
+                  <span class="n">equilibrium_constant</span><span class="o">=</span><span class="n">carbonic_acid_rxn_2_eq_const</span><span class="p">)</span>
+</code></pre></div>
+<p>Vapor pressure of volatile species is defined using Henry’s or Raoult’s Law using one of the methods
+<em>add_vapor_pressure_bara_henry</em> or <em>add_vapor_pressure_bara_raoult</em>.
+In this example CO2 and H2O are assumed to be volatile.
+In the below code the argument <em>liq_unit</em> for CO2 is set to molality and the CO2 vapor pressure is therefore calculated using following equation.<br />
+<span class="arithmatex">\(p_{CO_2}^* = \frac{1}{H_{CO2}} \cdot \gamma_{CO_2} \cdot m_{CO_2}\)</span>  </p>
+<p>For Raoult's Law the unit is always molar fraction, and need not be specified.<br />
+<span class="arithmatex">\(p_{H_2O}^* = \gamma_{H_2O} \cdot x_{H_2O} \cdot p^0_{H_2O}\)</span>  </p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">CO2_henrys_constant</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+    <span class="n">H_CO2</span> <span class="o">=</span> <span class="mf">1.153</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">((</span><span class="o">-</span><span class="n">T</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1713</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mf">0.0015453</span> <span class="o">*</span> <span class="n">T</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="mi">3680</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1198506</span><span class="p">)</span> <span class="o">/</span> <span class="n">T</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">H_CO2</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">H2O_vapor_pressure_bara</span><span class="p">(</span><span class="n">LiquidStream</span><span class="p">):</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+    <span class="n">pc</span> <span class="o">=</span> <span class="mf">220.64</span>
+    <span class="n">Tc</span> <span class="o">=</span> <span class="mf">647.096</span>
+    <span class="n">tau</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">T</span> <span class="o">/</span> <span class="n">Tc</span>
+    <span class="n">a1</span><span class="p">,</span> <span class="n">a2</span><span class="p">,</span> <span class="n">a3</span><span class="p">,</span> <span class="n">a4</span><span class="p">,</span> <span class="n">a5</span><span class="p">,</span> <span class="n">a6</span> <span class="o">=</span> <span class="o">-</span><span class="mf">7.85951783</span><span class="p">,</span> <span class="mf">1.84408259</span><span class="p">,</span> <span class="o">-</span><span class="mf">11.7866497</span><span class="p">,</span> <span class="mf">22.6807411</span><span class="p">,</span> <span class="o">-</span><span class="mf">15.9618719</span><span class="p">,</span> <span class="mf">1.80122502</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">pc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">((</span><span class="n">Tc</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">a1</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">+</span> <span class="n">a2</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">1.5</span> <span class="o">+</span> <span class="n">a3</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">+</span> <span class="n">a4</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">3.5</span> <span class="o">+</span> <span class="n">a5</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">a6</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">7.5</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">p</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">add_vapor_pressure_bara_henry</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2(g) = CO2(aq)&quot;</span><span class="p">,</span>
+                                  <span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">,</span>
+                                  <span class="n">liq_id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">,</span>
+                                  <span class="n">liq_unit</span><span class="o">=</span><span class="s2">&quot;m&quot;</span><span class="p">,</span>
+                                  <span class="n">henrys_coefficient</span><span class="o">=</span><span class="n">CO2_henrys_constant</span><span class="p">)</span>
+
+<span class="n">sol</span><span class="o">.</span><span class="n">add_vapor_pressure_bara_raoult</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O(g) = H2O(l)&quot;</span><span class="p">,</span>
+                                   <span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span>
+                                   <span class="n">liq_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span>
+                                   <span class="n">pure_vapor_pressure_bara</span><span class="o">=</span><span class="n">H2O_vapor_pressure_bara</span><span class="p">)</span>
+</code></pre></div>
+<p>The Solvent is with the code above completely configured, which enable the following calculations to be made.
+- Liquid Equilibrium (Isothermal)
+- Liquid Equilibrium (Adiabatic)
+- Flash Calculation
+- Vapor Pressure from Solution
+- Heat of Absorption for Volatile Species</p>
+<p>As an example, let say we want the equilibrium concentration at a
+temperature of 25°C for various CO2 Loads for a 20% K2CO3 Solution. Temperature and Flow of the solution is set using
+<em>set_solution_temp_K</em> and <em>set_solution_flow_kg_h</em> methods. The argument have to be 1D Numpy Arrays.
+Initial concentrations can either be defined using mass fractions as shown below, or alternatively using
+<em>set_species_molar_fractions</em> or <em>set_species_molality</em>.</p>
+<div class="highlight"><pre><span></span><code><span class="n">N</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">N</span><span class="p">,))</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_solution_temp_K</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mf">273.15</span> <span class="o">+</span> <span class="mi">40</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_solution_flow_kg_h</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.001</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="n">N</span><span class="p">))</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO3-2&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.2</span> <span class="o">*</span> <span class="n">shape</span> <span class="o">*</span> <span class="mi">1</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="mi">39</span> <span class="o">+</span> <span class="mi">1</span><span class="o">*</span><span class="mi">60</span><span class="p">))</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;HCO3-&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.8</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;OH-&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_specie_mass_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;K+&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.2</span> <span class="o">*</span> <span class="n">shape</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="mi">39</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="mi">39</span> <span class="o">+</span> <span class="mi">1</span><span class="o">*</span><span class="mi">60</span><span class="p">))</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">normalize_mass_fractions</span><span class="p">()</span>
+</code></pre></div>
+<p>In the case <em>set_species_molar_fractions</em> or <em>set_species_molality</em> are used the argument must be a dictionary
+defining the concentration of all species at once, as shown in example below. Note that if molality is used the
+solvent specie (typically H2O) need not be specified.
+<div class="highlight"><pre><span></span><code><span class="sd">&quot;&quot;&quot;&quot;&quot;&quot;</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">solutes_molality_mol_kg = {&quot;CO2&quot;: np.linspace(0.01, 10, N),</span>
+<span class="s2">                           &quot;CO3-2&quot;: 5.0 * shape,</span>
+<span class="s2">                           &quot;HCO3-&quot;: 0.0 * shape,</span>
+<span class="s2">                           &quot;H+&quot;: 0.0 * shape,</span>
+<span class="s2">                           &quot;OH-&quot;: 0.0 * shape,</span>
+<span class="s2">                           &quot;K+&quot; : 5.0 * shape}</span>
+<span class="s2">sol.set_species_molality(solutes_molality_mol_kg=solutes_molality_mol_kg)</span>
+<span class="s2">&quot;&quot;&quot;&quot;&quot;&quot;&quot;&quot;&quot;</span>
+</code></pre></div></p>
+<p>With initial concentration set equilibrium is calculated using the Class <em>LiquidEquilibrium_Isothermal</em>. The
+argument <em>lr</em> refer to the learning rate of the algorithm and should be an number between zero and one. The
+Algorithm used to find the equilibrium concentrations is Newton’s Method, and a learning rate equal to one correspond to one "Newton Step"".
+If the code fail to converge the
+learning rate must be reduced.</p>
+<p><div class="highlight"><pre><span></span><code><span class="n">sol</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_Isothermal</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">sol</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">sol</span><span class="o">.</span><span class="n">get_specie_molality_mol_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO3-2&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;CO3-2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">sol</span><span class="o">.</span><span class="n">get_specie_molality_mol_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;HCO3-&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;HCO3-&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">sol</span><span class="o">.</span><span class="n">get_specie_molality_mol_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;CO2 Load&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Molality&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">pH</span> <span class="o">=</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">sol</span><span class="o">.</span><span class="n">get_specie_molality_mol_kg</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">pH</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;CO2 Load&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;pH&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<img width="569" height="432" alt="01" src="https://github.com/user-attachments/assets/f3f2ed7a-37ef-4fb6-923b-6ef17f24cf5d" /></p>
+<p><img width="577" height="426" alt="02" src="https://github.com/user-attachments/assets/1ea35e03-d064-43f4-ab35-3ee569aa68fb" /></p>
+<p>With equilibrium concentrations calculated the vapor pressure of the volatile species can be estimated using
+the <em>get_specie_vapor_pressure_bara</em> method. Note that equilibrium must be calculated before trying to
+obtain the vapor pressure.</p>
+<p><div class="highlight"><pre><span></span><code><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">sol</span><span class="o">.</span><span class="n">get_specie_vapor_pressure_bara</span><span class="p">(</span><span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">sol</span><span class="o">.</span><span class="n">get_specie_vapor_pressure_bara</span><span class="p">(</span><span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;CO2 Load&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Vapor Pressure [bara]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">yscale</span><span class="p">(</span><span class="s2">&quot;log&quot;</span><span class="p">)</span>
+</code></pre></div>
+<img width="589" height="435" alt="03" src="https://github.com/user-attachments/assets/0812b219-21ab-4282-9aec-98e1c5aa36e6" /></p>
+<p>Heat of absorption is calculated using the Clausius–Clapeyron relation via the
+<em>get_heat_of_vaporization_kJ_kmol</em> method.</p>
+<p><div class="highlight"><pre><span></span><code><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">eq</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_Isothermal</span><span class="p">()</span>
+<span class="n">heat_of_vap_CO2</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">get_heat_of_vaporization_kJ_kmol</span><span class="p">(</span><span class="n">sol</span><span class="p">,</span> <span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+<span class="n">heat_of_vap_H2O</span> <span class="o">=</span> <span class="n">eq</span><span class="o">.</span><span class="n">get_heat_of_vaporization_kJ_kmol</span><span class="p">(</span><span class="n">sol</span><span class="p">,</span> <span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">heat_of_vap_CO2</span><span class="o">/</span><span class="mi">1000</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">heat_of_vap_H2O</span><span class="o">/</span><span class="mi">1000</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;CO2 Load&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Heat of Vaporization [kJ/mol]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<img width="570" height="431" alt="04" src="https://github.com/user-attachments/assets/f456f121-fe5c-4469-997d-6bce6a49c1ed" /></p>
+<p>Reboiler can be modelled using a Flash Calculation via the <em>LiquidEquilibrium_QPFlash</em> method. Let’s say
+our initial solvent is sent to a reboiler at 40°C and a flow rate of 5000 kg/h. The Heat Input to the reboiler is
+set to 300 kW. Next we assume a pressure of 2.0 bar(a). We varying the initial CO2 Load of the solution.  </p>
+<p>The result from such a system is shown in graph
+below. Note that below a certaint CO2 Load there is zero boiloff which imply that the total
+vapor pressure from the solution is less than 2.0 bar(a) and consequently no flashing occur. Note, the algorithm run faster if the argument <em>flash_always_occur</em> is set to True. However, if it is set to True and flashing don’t
+occur for every input the algorithm may get stuck.</p>
+<p><div class="highlight"><pre><span></span><code><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_solution_temp_K</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mf">273.15</span> <span class="o">+</span> <span class="mi">40</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">sol</span><span class="o">.</span><span class="n">set_solution_flow_kg_h</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mi">5000</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+
+<span class="n">reboiler</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_QPFlash</span><span class="p">()</span>
+
+<span class="n">boiloff</span><span class="p">,</span> <span class="n">lean</span> <span class="o">=</span> <span class="n">reboiler</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">sol</span><span class="p">,</span>
+                               <span class="n">heat_kW</span><span class="o">=</span><span class="mi">300</span> <span class="o">*</span> <span class="n">shape</span><span class="p">,</span>
+                               <span class="n">pressure_bara</span><span class="o">=</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">,</span>
+                               <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span>
+                               <span class="n">flash_always_occur</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">boiloff</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">CO2Load</span><span class="p">(</span><span class="n">sol</span><span class="p">),</span> <span class="n">boiloff</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;CO2 Load&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Boiloff [kg/h]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<img width="591" height="430" alt="05" src="https://github.com/user-attachments/assets/35c57308-ae2e-478e-a66a-ce68f82106c3" /></p>
+<h2 id="gasstream">GasStream<a class="headerlink" href="#gasstream" title="Permanent link">&para;</a></h2>
+<p>GasStream Objects are configured much the same way as a LiquidStream Objects. First an Instance of
+GasStream is made, and then all species in the gas is added.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">testlablib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span>
+
+<span class="n">gas</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">GasStream</span><span class="p">()</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">44</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;O2&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;N2&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">28</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</code></pre></div>
+<p>Next Heat Capacity is defined. Note that the units are in <span class="arithmatex">\(kJ \cdot kmol^{-1} \cdot K^{-1}\)</span> in contrast to liquids that use <em>kg</em>
+instead of <em>kmol</em>. The function for Heat Capacity must take both a GasStream Object and an id (string) as
+argument.</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">heat_capacity_kJ_kmolK</span><span class="p">(</span><span class="n">GasStream</span><span class="p">,</span> <span class="nb">id</span><span class="p">):</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">GasStream</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;O2&quot;</span><span class="p">:</span>
+        <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">29.103</span><span class="p">,</span> <span class="mf">10.040</span><span class="p">,</span> <span class="mf">2526.5</span><span class="p">,</span> <span class="mf">9.356</span><span class="p">,</span> <span class="mf">1153.8</span>
+        <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="k">elif</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;N2&quot;</span><span class="p">:</span>
+        <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">29.105</span><span class="p">,</span> <span class="mf">8.6149</span><span class="p">,</span> <span class="mf">1701.6</span><span class="p">,</span> <span class="mf">0.10347</span><span class="p">,</span> <span class="mf">909.79</span>
+        <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="k">elif</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;H2O&quot;</span><span class="p">:</span>
+        <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">33.363</span><span class="p">,</span> <span class="mf">26.790</span><span class="p">,</span> <span class="mf">2610.5</span><span class="p">,</span> <span class="mf">8.896</span><span class="p">,</span> <span class="mi">1169</span>
+        <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="k">elif</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;CO2&quot;</span><span class="p">:</span>
+        <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">29.370</span><span class="p">,</span> <span class="mf">34.540</span><span class="p">,</span> <span class="mi">1428</span><span class="p">,</span> <span class="mf">26.4</span><span class="p">,</span> <span class="mi">588</span>
+        <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="k">return</span> <span class="n">Cp</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">load_heat_capacity_kJ_kmolK</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="n">heat_capacity_kJ_kmolK</span><span class="p">)</span>
+</code></pre></div>
+<p>Configuration of the GasStream are with the code above complete. What remains are then to
+set pressure, flow, temperature and molar fractions as shown below.</p>
+<p><div class="highlight"><pre><span></span><code><span class="n">N</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">N</span><span class="p">,))</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">200</span><span class="p">,</span><span class="n">N</span><span class="p">)</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">t</span> <span class="o">+</span> <span class="mf">273.15</span>
+
+<span class="n">gas</span><span class="o">.</span><span class="n">set_gas_pressure_bara</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">set_gas_flow_kmol_h</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">set_gas_temp_K</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">T</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.065</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mi">0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;O2&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.123</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+<span class="n">gas</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;N2&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mf">0.812</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">gas</span><span class="o">.</span><span class="n">get_gas_density_kg_m3</span><span class="p">())</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Temp [C]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Density [kg/m3]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">gas</span><span class="o">.</span><span class="n">get_specie_heat_capacity_kJ_kmolK</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;CO2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">gas</span><span class="o">.</span><span class="n">get_specie_heat_capacity_kJ_kmolK</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;O2&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;O2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">gas</span><span class="o">.</span><span class="n">get_specie_heat_capacity_kJ_kmolK</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;N2&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;N2&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">gas</span><span class="o">.</span><span class="n">get_specie_heat_capacity_kJ_kmolK</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Temp [C]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Heat Capacity [kJ/kmol.K]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<img width="578" height="429" alt="06" src="https://github.com/user-attachments/assets/eda9d97f-e4d9-4e1f-affb-0595c024e22f" /></p>
+<p><img width="572" height="432" alt="07" src="https://github.com/user-attachments/assets/9c9700b2-971d-4a37-b9c9-d2523e0c3e9e" /></p>
+<h2 id="gas-liquid-contactors">Gas Liquid Contactors<a class="headerlink" href="#gas-liquid-contactors" title="Permanent link">&para;</a></h2>
+<p>To get started with Gas-Liquid-Contactors consider an example of Air Contaminated with NH3, and to remove the NH3 from the Air it is directed through a Packed Column containing Acidic Water.
+The Air and Acidic water is flowing Counter-Current.  </p>
+<p>We have the following reactions;  </p>
+<p>Gas-Liquid Phase<br />
+<span class="arithmatex">\(H_2O(g) \rightleftarrows H_2O(l)\)</span><br />
+<span class="arithmatex">\(NH_3(g) \rightleftarrows NH_3(aq)\)</span>  </p>
+<p>Liquid Phase<br />
+<span class="arithmatex">\(NH_4^+ \rightleftarrows NH_3 + H^+\)</span><br />
+<span class="arithmatex">\(H_2O \rightleftarrows OH^- + H^+\)</span>    </p>
+<p>To avoid having to re-configure the LiquidStream and GasStream Objects every time one need another instance they can be
+wrapped inside a Class as shown below. </p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">testlablib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Air</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">GasStream</span><span class="p">):</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flow_Nm3_h_dry</span><span class="p">,</span> <span class="n">pressure_bara</span><span class="p">,</span> <span class="n">temp_K</span><span class="p">,</span> <span class="n">humidity_pct</span><span class="p">,</span> <span class="n">NH3_parts_per_million</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">temp_K</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">load_heat_capacity_kJ_kmolK</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__heat_capacity_kJ_kmolK__</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;O2&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;N2&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">28</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+        <span class="n">NH3_molar_fraction_dry</span> <span class="o">=</span> <span class="mi">10</span><span class="o">**</span><span class="p">(</span><span class="o">-</span><span class="mi">6</span><span class="p">)</span> <span class="o">*</span> <span class="n">NH3_parts_per_million</span>
+        <span class="n">O2_molar_fraction_dry</span> <span class="o">=</span> <span class="mf">0.21</span> <span class="o">*</span> <span class="n">shape</span>
+        <span class="n">N2_molar_fraction_dry</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">NH3_molar_fraction_dry</span> <span class="o">-</span> <span class="n">O2_molar_fraction_dry</span>
+
+        <span class="n">H2O_molar_fraction</span> <span class="o">=</span> <span class="p">(</span><span class="n">humidity_pct</span> <span class="o">/</span> <span class="mi">100</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">__H2O_vapor_pressure_bara__</span><span class="p">(</span><span class="n">temp_K</span><span class="p">)</span> <span class="o">/</span> <span class="n">pressure_bara</span>
+
+        <span class="n">NH3_molar_fraction_wet</span> <span class="o">=</span> <span class="n">NH3_molar_fraction_dry</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">H2O_molar_fraction</span><span class="p">)</span>
+        <span class="n">O2_molar_fraction_wet</span> <span class="o">=</span> <span class="n">O2_molar_fraction_dry</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">H2O_molar_fraction</span><span class="p">)</span>
+        <span class="n">N2_molar_fraction_wet</span> <span class="o">=</span> <span class="n">N2_molar_fraction_dry</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">H2O_molar_fraction</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">NH3_molar_fraction_wet</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;O2&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">O2_molar_fraction_wet</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;N2&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">N2_molar_fraction_wet</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">H2O_molar_fraction</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">normalize_molar_fractions</span><span class="p">()</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_gas_pressure_bara</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">pressure_bara</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_gas_temp_K</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">temp_K</span><span class="p">)</span>
+
+        <span class="n">flow_kmol_h_dry</span> <span class="o">=</span> <span class="n">flow_Nm3_h_dry</span> <span class="o">/</span> <span class="p">(</span><span class="mf">0.08314</span> <span class="o">*</span> <span class="mf">273.15</span><span class="p">)</span>
+        <span class="n">flow_kmol_h_H2O</span> <span class="o">=</span> <span class="n">flow_kmol_h_dry</span> <span class="o">*</span> <span class="n">H2O_molar_fraction</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">H2O_molar_fraction</span><span class="p">)</span>
+        <span class="n">flow_kmol_h_wet</span> <span class="o">=</span> <span class="n">flow_kmol_h_dry</span> <span class="o">+</span> <span class="n">flow_kmol_h_H2O</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_gas_flow_kmol_h</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">flow_kmol_h_wet</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__heat_capacity_kJ_kmolK__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">GasStream</span><span class="p">,</span> <span class="nb">id</span><span class="p">):</span>
+        <span class="n">T</span> <span class="o">=</span> <span class="n">GasStream</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;O2&quot;</span><span class="p">:</span>
+            <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">29.103</span><span class="p">,</span> <span class="mf">10.040</span><span class="p">,</span> <span class="mf">2526.5</span><span class="p">,</span> <span class="mf">9.356</span><span class="p">,</span> <span class="mf">1153.8</span>
+            <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="k">elif</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;N2&quot;</span><span class="p">:</span>
+            <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">29.105</span><span class="p">,</span> <span class="mf">8.6149</span><span class="p">,</span> <span class="mf">1701.6</span><span class="p">,</span> <span class="mf">0.10347</span><span class="p">,</span> <span class="mf">909.79</span>
+            <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="k">elif</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;H2O&quot;</span><span class="p">:</span>
+            <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">33.363</span><span class="p">,</span> <span class="mf">26.790</span><span class="p">,</span> <span class="mf">2610.5</span><span class="p">,</span> <span class="mf">8.896</span><span class="p">,</span> <span class="mi">1169</span>
+            <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="k">elif</span> <span class="nb">id</span> <span class="o">==</span> <span class="s2">&quot;CO2&quot;</span><span class="p">:</span>
+            <span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="n">E</span> <span class="o">=</span> <span class="mf">29.370</span><span class="p">,</span> <span class="mf">34.540</span><span class="p">,</span> <span class="mi">1428</span><span class="p">,</span> <span class="mf">26.4</span><span class="p">,</span> <span class="mi">588</span>
+            <span class="n">Cp</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">B</span> <span class="o">*</span> <span class="p">((</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">C</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">D</span> <span class="o">*</span> <span class="p">((</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cosh</span><span class="p">(</span><span class="n">E</span> <span class="o">/</span> <span class="n">T</span><span class="p">)))</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">Cp</span> <span class="o">=</span> <span class="mi">30</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">T</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Cp</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__H2O_vapor_pressure_bara__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+        <span class="n">pc</span> <span class="o">=</span> <span class="mf">220.64</span>
+        <span class="n">Tc</span> <span class="o">=</span> <span class="mf">647.096</span>
+        <span class="n">tau</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">T</span> <span class="o">/</span> <span class="n">Tc</span>
+        <span class="n">a1</span><span class="p">,</span> <span class="n">a2</span><span class="p">,</span> <span class="n">a3</span><span class="p">,</span> <span class="n">a4</span><span class="p">,</span> <span class="n">a5</span><span class="p">,</span> <span class="n">a6</span> <span class="o">=</span> <span class="o">-</span><span class="mf">7.85951783</span><span class="p">,</span> <span class="mf">1.84408259</span><span class="p">,</span> <span class="o">-</span><span class="mf">11.7866497</span><span class="p">,</span> <span class="mf">22.6807411</span><span class="p">,</span> <span class="o">-</span><span class="mf">15.9618719</span><span class="p">,</span> <span class="mf">1.80122502</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">pc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">((</span><span class="n">Tc</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">a1</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">+</span> <span class="n">a2</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">1.5</span> <span class="o">+</span> <span class="n">a3</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">+</span> <span class="n">a4</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">3.5</span> <span class="o">+</span> <span class="n">a5</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">a6</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">7.5</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">p</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MySolvent</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">LiquidStream</span><span class="p">):</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">temp_K</span><span class="p">,</span> <span class="n">flow_kg_h</span><span class="p">,</span> <span class="n">HCl_molality</span><span class="p">,</span> <span class="n">NH3_molality</span><span class="p">):</span>
+
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">solvent_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">temp_K</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">load_activity_coefficient</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__activity_coefficient__</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">load_density_kg_m3</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__density_kg_m3__</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">load_heat_capacity_kJ_kgK</span><span class="p">(</span><span class="n">function</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__heat_capacity_kJ_kgK__</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H+&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;OH-&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">charge</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;Cl-&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mf">35.5</span><span class="p">,</span> <span class="n">charge</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_specie</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH4+&quot;</span><span class="p">,</span> <span class="n">molar_mass_kg_kmol</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="n">solutes_molality_mol_kg</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;H+&quot;</span> <span class="p">:</span> <span class="n">HCl_molality</span><span class="p">,</span>
+                                   <span class="s2">&quot;OH-&quot;</span> <span class="p">:</span> <span class="mi">0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">,</span>
+                                   <span class="s2">&quot;Cl-&quot;</span> <span class="p">:</span> <span class="n">HCl_molality</span><span class="p">,</span>
+                                   <span class="s2">&quot;NH3&quot;</span> <span class="p">:</span> <span class="n">NH3_molality</span><span class="p">,</span>
+                                   <span class="s2">&quot;NH4+&quot;</span> <span class="p">:</span> <span class="mi">0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">}</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_species_molality</span><span class="p">(</span><span class="n">solutes_molality_mol_kg</span><span class="o">=</span><span class="n">solutes_molality_mol_kg</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_rxn_insta</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O = H+ + OH-&quot;</span><span class="p">,</span>
+                          <span class="n">stoch</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;OH-&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+                          <span class="n">unit</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;OH-&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">},</span>
+                          <span class="n">equilibrium_constant</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__water_autoprotolysis_eq_constant__</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_rxn_insta</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH4+ = NH3 + H+&quot;</span><span class="p">,</span>
+                          <span class="n">stoch</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;NH4+&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;NH3&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+                          <span class="n">unit</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;NH4+&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;H+&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">,</span> <span class="s2">&quot;NH3&quot;</span><span class="p">:</span> <span class="s2">&quot;m&quot;</span><span class="p">},</span>
+                          <span class="n">equilibrium_constant</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__nh3_dissociation_constant__</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_vapor_pressure_bara_henry</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3(g) = NH3(aq)&quot;</span><span class="p">,</span>
+                                           <span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">,</span>
+                                           <span class="n">liq_id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">,</span>
+                                           <span class="n">liq_unit</span><span class="o">=</span><span class="s2">&quot;m&quot;</span><span class="p">,</span>
+                                           <span class="n">henrys_coefficient</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__NH3_henrys_constant__</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_vapor_pressure_bara_raoult</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O(g) = H2O(l)&quot;</span><span class="p">,</span>
+                                           <span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span>
+                                           <span class="n">liq_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span>
+                                           <span class="n">pure_vapor_pressure_bara</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__H2O_vapor_pressure_bara__</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_solution_temp_K</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">temp_K</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_solution_flow_kg_h</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">flow_kg_h</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__activity_coefficient__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">LiquidStream</span><span class="p">,</span> <span class="nb">id</span><span class="p">):</span>
+        <span class="n">I</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_ionic_strength_mol_kg</span><span class="p">()</span>
+        <span class="n">z</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_specie_charge</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span>
+        <span class="n">log10_gamma</span> <span class="o">=</span> <span class="o">-</span> <span class="mf">0.51</span> <span class="o">*</span> <span class="n">z</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">I</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">I</span><span class="p">))</span>
+        <span class="n">gamma</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="n">log10_gamma</span>
+        <span class="k">return</span> <span class="n">gamma</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__heat_capacity_kJ_kgK__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">LiquidStream</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mf">4.2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__density_kg_m3__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">LiquidStream</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mi">1050</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__water_autoprotolysis_eq_constant__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">LiquidStream</span><span class="p">):</span>
+        <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+        <span class="n">Kw</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mi">14</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">13445.9</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">298</span><span class="p">)</span> <span class="o">-</span> <span class="mf">22.48</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">T</span> <span class="o">/</span> <span class="mi">298</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">Kw</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__nh3_dissociation_constant__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">LiquidStream</span><span class="p">):</span>
+        <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+        <span class="n">K</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mf">10.34</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mi">7988</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="n">T</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="mi">298</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">K</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__NH3_henrys_constant__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">LiquidStream</span><span class="p">):</span>
+        <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+        <span class="n">H_NH3</span> <span class="o">=</span> <span class="mi">56</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">4100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="n">T</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="mi">298</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">H_NH3</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__H2O_vapor_pressure_bara__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">LiquidStream</span><span class="p">):</span>
+        <span class="n">T</span> <span class="o">=</span> <span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+        <span class="n">pc</span> <span class="o">=</span> <span class="mf">220.64</span>
+        <span class="n">Tc</span> <span class="o">=</span> <span class="mf">647.096</span>
+        <span class="n">tau</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">T</span> <span class="o">/</span> <span class="n">Tc</span>
+        <span class="n">a1</span><span class="p">,</span> <span class="n">a2</span><span class="p">,</span> <span class="n">a3</span><span class="p">,</span> <span class="n">a4</span><span class="p">,</span> <span class="n">a5</span><span class="p">,</span> <span class="n">a6</span> <span class="o">=</span> <span class="o">-</span><span class="mf">7.85951783</span><span class="p">,</span> <span class="mf">1.84408259</span><span class="p">,</span> <span class="o">-</span><span class="mf">11.7866497</span><span class="p">,</span> <span class="mf">22.6807411</span><span class="p">,</span> <span class="o">-</span><span class="mf">15.9618719</span><span class="p">,</span> <span class="mf">1.80122502</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">pc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">((</span><span class="n">Tc</span> <span class="o">/</span> <span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">a1</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">+</span> <span class="n">a2</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">1.5</span> <span class="o">+</span> <span class="n">a3</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">+</span> <span class="n">a4</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">3.5</span> <span class="o">+</span> <span class="n">a5</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">a6</span> <span class="o">*</span> <span class="n">tau</span> <span class="o">**</span> <span class="mf">7.5</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">p</span>
+</code></pre></div>
+<p>There are two ways to simulate a Packed Column
+1) Equilibrium Stages
+2) Rate-Based Method</p>
+<p><strong><em>Equilibrium Stages</em></strong><br />
+Example of Equilibrium Stage Implementation is shown in below code.<br />
+Gas flow is varied while keeping all other parameters stable.  </p>
+<p>For a single Vapor-Liquid Equilibrium Calculation (One Single Stage) the Class
+<em>VaporLiquidEquilibrium_Isothermal</em> or <em>VaporLiquidEquilibrium_Adiabatic</em> can be used as shown in below
+code.  </p>
+<p>Note that the initial solvent must be processed through a <em>LiquidEquilibrium_Isothermal</em> Object first if we
+want to make sure that the solvent is 25 °C and at equilibrium when entering the absorber.
+Recall that we have defined NH3 and H2O to be volatile species in the LiquidStream Object. The algorithm
+will automatically assure that these two species are in equilibrium with the gas, while all other species are
+considered non-volatile.</p>
+<p><div class="highlight"><pre><span></span><code><span class="n">N</span> <span class="o">=</span> <span class="mi">25</span>
+<span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">N</span><span class="p">,))</span>
+<span class="n">flow_Nm3_h_dry</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">5000</span><span class="p">,</span> <span class="n">N</span><span class="p">)</span>
+
+<span class="n">gas_in</span> <span class="o">=</span> <span class="n">Air</span><span class="p">(</span><span class="n">flow_Nm3_h_dry</span><span class="o">=</span><span class="n">flow_Nm3_h_dry</span><span class="p">,</span>
+             <span class="n">pressure_bara</span><span class="o">=</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">,</span>
+             <span class="n">temp_K</span><span class="o">=</span><span class="mf">298.15</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+             <span class="n">humidity_pct</span><span class="o">=</span><span class="mi">100</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+             <span class="n">NH3_parts_per_million</span><span class="o">=</span><span class="mi">25000</span><span class="o">*</span><span class="n">shape</span><span class="p">)</span>
+
+<span class="n">liq_in</span> <span class="o">=</span> <span class="n">MySolvent</span><span class="p">(</span><span class="n">temp_K</span><span class="o">=</span><span class="mf">298.15</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+                   <span class="n">flow_kg_h</span><span class="o">=</span><span class="mi">5000</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+                   <span class="n">HCl_molality</span><span class="o">=</span><span class="mf">0.5</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+                   <span class="n">NH3_molality</span><span class="o">=</span><span class="mf">0.0</span><span class="o">*</span><span class="n">shape</span><span class="p">)</span>
+<span class="n">liq_in</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_Isothermal</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">liq_in</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">absorber</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">VaporLiquidEquilibrium_Adiabatic</span><span class="p">()</span>
+<span class="n">gas_out</span><span class="p">,</span> <span class="n">liq_out</span> <span class="o">=</span> <span class="n">absorber</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">gas_in</span><span class="p">,</span> <span class="n">liq_in</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+<span class="n">CO2_cap</span> <span class="o">=</span> <span class="mi">100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">gas_out</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">gas_in</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">flow_Nm3_h_dry</span><span class="p">,</span> <span class="n">CO2_cap</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;1 Stage&quot;</span><span class="p">)</span>
+
+<span class="n">absorber</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">VaporLiquidEquilibrium_EquilibriumStages</span><span class="p">(</span><span class="n">num_of_stages</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">gas_out</span><span class="p">,</span> <span class="n">liq_out</span> <span class="o">=</span> <span class="n">absorber</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">gas_in</span><span class="p">,</span> <span class="n">liq_in</span><span class="p">)</span>
+<span class="n">CO2_cap</span> <span class="o">=</span> <span class="mi">100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">gas_out</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">gas_in</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">flow_Nm3_h_dry</span><span class="p">,</span> <span class="n">CO2_cap</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;2 Stages&quot;</span><span class="p">)</span>
+
+<span class="n">absorber</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">VaporLiquidEquilibrium_EquilibriumStages</span><span class="p">(</span><span class="n">num_of_stages</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">gas_out</span><span class="p">,</span> <span class="n">liq_out</span> <span class="o">=</span> <span class="n">absorber</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">gas_in</span><span class="p">,</span> <span class="n">liq_in</span><span class="p">)</span>
+<span class="n">CO2_cap</span> <span class="o">=</span> <span class="mi">100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">gas_out</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">gas_in</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">flow_Nm3_h_dry</span><span class="p">,</span> <span class="n">CO2_cap</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;3 Stages&quot;</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Exhaust Gas Flow [Nm3/h]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;NH3 Captured [%]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<img width="582" height="429" alt="08" src="https://github.com/user-attachments/assets/a6be7faf-4360-46d6-91a9-56d99e91a5a6" /></p>
+<p><strong><em>Rate-Based Method</em></strong>  <br />
+Example showing simulation of Absorption Column using Rate-Based Method is shown in below code. For such a simulation we need to specify:
+- Liquid Holdup
+- Pressure Drop
+- Heat Transfer between the Gas and Liquid
+- Mass Transfer of the Volatile Species
+- Heat of Absorption of the Volatile Species</p>
+<p>In addition, any Chemical Reactions occuring in one of the phases is automatically taken care of.<br />
+In this example we have two reactions occuring in liquid phase.  </p>
+<p>First we will creat an instance of the Absorber for which we will use the <em>Column_StructuredPacking_CounterCurrent</em> method.
+Note, a method for simulating Structured Packing Co-Current also exists.
+There also exist more generic classes such as <em>GasLiquidContactor_PFR_CounterCurrent</em> were it s
+possible to simulate Columns with varying Cross Sectional Area. Examples could be Venturies or Rotary Packed Beds.  </p>
+<p>The argument <em>num_of_heights</em> determine how many discrete height steps the absorber is split into.
+The library generate the differential equations from mass and energy balance and solve them
+numerically. When the flow is Co-Current solving the differential equations is relatively straight
+forward, as they can be integrated forward from a fixed initial condition. In the case of
+Counter-Current flow the problem is a TPBVP (Two Point Boundary Value Problem) which is harder to solve.
+Converging of the algorithm therefore take longer time for Counter than Co-Current Columns.  </p>
+<p>In addition, having equilibrium constraints (aka. instantanious chemical reactions) in gas and liquid phase
+complicate things. To make the calculation converge fast the matemathics used in the article below was used.</p>
+<p><em>Ultra-Fast Reactive Transport Simulations When Chemical Reactions Meet Machine Learning: Chemical Equilibrium</em><br />
+<em>doi.org/10.48550/arXiv.1708.04825</em></p>
+<p>The result is a library that can solve the Differential Equations from Columns suprisingly fast.  </p>
+<div class="highlight"><pre><span></span><code><span class="n">absorber</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">Column_StructuredPacking_CounterCurrent</span><span class="p">(</span><span class="n">height_m</span><span class="o">=</span><span class="mf">5.6</span><span class="p">,</span>
+                                                       <span class="n">num_of_heights</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+                                                       <span class="n">cross_sectional_area_m2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+                                                       <span class="n">void_fraction_m3_m3</span><span class="o">=</span><span class="mf">0.98</span><span class="p">,</span>
+                                                       <span class="n">packing_area_m2_m3</span><span class="o">=</span><span class="mi">350</span><span class="p">,</span>
+                                                       <span class="n">corrugation_angle_degree</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+</code></pre></div>
+<p>Next we add functions for the Column Hydrodynamics.
+For simplicity we neglect any pressure drop in the column, and set the liquid holdup fixed to 10%.</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">pressure_drop_Pa_m</span><span class="p">(</span><span class="n">Column</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">temp_K</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">liquid_holdup_m3_m3</span><span class="p">(</span><span class="n">Column</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">temp_K</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+<span class="n">absorber</span><span class="o">.</span><span class="n">add_pressure_drop_Pa_m</span><span class="p">(</span><span class="n">pressure_drop_Pa_m</span><span class="o">=</span><span class="n">pressure_drop_Pa_m</span><span class="p">)</span>
+<span class="n">absorber</span><span class="o">.</span><span class="n">add_liquid_holdup_m3_m3</span><span class="p">(</span><span class="n">liquid_holdup_m3_m3</span><span class="o">=</span><span class="n">liquid_holdup_m3_m3</span><span class="p">)</span>
+</code></pre></div>
+<p>Next we create a function defining the Heat transfer between gas and liquid.
+The driving force is not suprisingly the temperature difference between the gas and liquid,
+while the Heat Transfer Coefficient is set as a function of the flow rates and packing geometry.</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">Heat_Transfer_kW_m3</span><span class="p">(</span><span class="n">Column</span><span class="p">):</span>
+
+    <span class="c1"># Features</span>
+    <span class="n">ap</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_packing_area_m2_m3</span><span class="p">()</span>
+    <span class="n">theta</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_corrugation_angle_degree</span><span class="p">()</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span><span class="p">)</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="n">ap</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">theta</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">16</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">Mi</span> <span class="o">=</span> <span class="n">M</span> <span class="o">/</span> <span class="n">ap</span> <span class="o">**</span> <span class="mi">3</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_cross_sectional_area_m2</span><span class="p">()</span>
+    <span class="n">T_gas</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">GasStream</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span>
+    <span class="n">T_liq</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+    <span class="n">v_gas</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_superficial_gas_velocity_m_s</span><span class="p">()</span>
+
+    <span class="c1"># Heat Transfer Coefficient</span>
+    <span class="n">kHa</span> <span class="o">=</span> <span class="mf">11.14</span> <span class="o">*</span> <span class="p">((</span><span class="n">m</span> <span class="o">/</span> <span class="mi">6000</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mf">0.5</span> <span class="o">/</span> <span class="n">A</span><span class="p">))</span> <span class="o">**</span> <span class="mf">0.15</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_gas</span> <span class="o">/</span> <span class="mf">2.4</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.54</span> <span class="o">*</span> <span class="p">(</span><span class="n">Mi</span> <span class="o">/</span> <span class="mf">0.035</span><span class="p">)</span> <span class="o">**</span><span class="mf">0.29</span> <span class="o">*</span> <span class="p">(</span><span class="n">ap</span> <span class="o">/</span> <span class="mi">350</span><span class="p">)</span> <span class="o">**</span> <span class="mf">1.22</span>
+
+    <span class="c1"># Heat Transfer [kW/m3]</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">kHa</span> <span class="o">*</span> <span class="p">(</span><span class="n">T_gas</span> <span class="o">-</span> <span class="n">T_liq</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">q</span>
+
+<span class="n">absorber</span><span class="o">.</span><span class="n">add_heat_transfer_kW_m3</span><span class="p">(</span><span class="n">heat_transfer_kW_m3</span><span class="o">=</span><span class="n">Heat_Transfer_kW_m3</span><span class="p">)</span>
+</code></pre></div>
+<p>Next we add the mass transfer rates of the volatile species. In this example NH3 and H2O.
+We also need to specify the exothermic heat of the reaction to proper simulate the temperature
+profile of the column.</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">Mass_Transfer_NH3_kJ_kmol</span><span class="p">(</span><span class="n">Column</span><span class="p">):</span>
+    <span class="n">T0</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">temp_K</span>
+    <span class="n">T1</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">temp_K</span> <span class="o">+</span> <span class="mf">0.05</span>
+    <span class="n">H0</span> <span class="o">=</span> <span class="mi">56</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">4100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T0</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">298</span><span class="p">))</span>
+    <span class="n">H1</span> <span class="o">=</span> <span class="mi">56</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">4100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T1</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">298</span><span class="p">))</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="mf">8.314</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">H1</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">H0</span><span class="p">))</span> <span class="o">/</span> <span class="p">((</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T1</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T0</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">q</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">Mass_Transfer_NH3_kmol_m3s</span><span class="p">(</span><span class="n">Column</span><span class="p">):</span>
+
+    <span class="c1"># Features</span>
+    <span class="n">ap</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_packing_area_m2_m3</span><span class="p">()</span>
+    <span class="n">theta</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_corrugation_angle_degree</span><span class="p">()</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span><span class="p">)</span>
+    <span class="n">v_gas</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_superficial_gas_velocity_m_s</span><span class="p">()</span>
+    <span class="n">v_liq</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_superficial_liquid_velocity_m_s</span><span class="p">()</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_cross_sectional_area_m2</span><span class="p">()</span>
+    <span class="n">T_liq</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()</span>
+
+    <span class="c1"># Driving Force</span>
+    <span class="n">p_NH3</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">GasStream</span><span class="o">.</span><span class="n">get_specie_pressure_bara</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span>
+    <span class="n">p_NH3_vap</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_specie_vapor_pressure_bara</span><span class="p">(</span><span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Henry&#39;s Law Coefficient</span>
+    <span class="n">H_NH3</span> <span class="o">=</span> <span class="mi">56</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">4100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">T_liq</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">298</span><span class="p">))</span>
+
+    <span class="c1"># Mass Transfer Coefficient</span>
+    <span class="n">KGa</span> <span class="o">=</span> <span class="mf">0.1</span>
+
+    <span class="c1">#Absorption Rate</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">KGa</span> <span class="o">*</span> <span class="p">(</span><span class="n">p_NH3</span> <span class="o">-</span> <span class="n">p_NH3_vap</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">r</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">Mass_Transfer_H2O_kJ_kmol</span><span class="p">(</span><span class="n">Column</span><span class="p">):</span>
+ <span class="k">return</span> <span class="mi">44000</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">Mass_Transfer_H2O_kmol_m3s</span><span class="p">(</span><span class="n">Column</span><span class="p">):</span>
+
+    <span class="c1"># Features</span>
+    <span class="n">ap</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_packing_area_m2_m3</span><span class="p">()</span>
+    <span class="n">theta</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_corrugation_angle_degree</span><span class="p">()</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span><span class="p">)</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="n">ap</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">theta</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">16</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">Mi</span> <span class="o">=</span> <span class="n">M</span> <span class="o">/</span> <span class="n">ap</span> <span class="o">**</span> <span class="mi">3</span>
+    <span class="n">v_gas</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_superficial_gas_velocity_m_s</span><span class="p">()</span>
+    <span class="n">v_liq</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_superficial_liquid_velocity_m_s</span><span class="p">()</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_flow_kg_h</span><span class="p">()</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">get_cross_sectional_area_m2</span><span class="p">()</span>
+
+    <span class="c1"># Driving Force</span>
+    <span class="n">p_H2O</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">GasStream</span><span class="o">.</span><span class="n">get_specie_pressure_bara</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+    <span class="n">p_H2O_vap</span> <span class="o">=</span> <span class="n">Column</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_specie_vapor_pressure_bara</span><span class="p">(</span><span class="n">gas_id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Overall Volumetric Mass Transfer Coefficient</span>
+    <span class="n">KGa</span> <span class="o">=</span> <span class="mf">0.325</span> <span class="o">*</span> <span class="p">((</span><span class="n">m</span> <span class="o">/</span> <span class="mi">6000</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mf">0.5</span> <span class="o">/</span> <span class="n">A</span><span class="p">))</span> <span class="o">**</span> <span class="mf">0.15</span> <span class="o">*</span> <span class="p">(</span><span class="n">v_gas</span> <span class="o">/</span> <span class="mf">2.4</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.54</span> <span class="o">*</span> <span class="p">(</span><span class="n">Mi</span> <span class="o">/</span> <span class="mf">0.035</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.29</span> <span class="o">*</span> <span class="p">(</span><span class="n">ap</span> <span class="o">/</span> <span class="mi">350</span><span class="p">)</span> <span class="o">**</span> <span class="mf">1.22</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">KGa</span> <span class="o">*</span> <span class="p">(</span><span class="n">p_H2O</span> <span class="o">-</span> <span class="n">p_H2O_vap</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">r</span>
+
+<span class="n">absorber</span><span class="o">.</span><span class="n">add_mass_transfer_kmol_m3s</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3(g) -&gt; NH3(aq)&quot;</span><span class="p">,</span>
+                                    <span class="n">stoch_gas</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;NH3&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">},</span>
+                                    <span class="n">stoch_liq</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;NH3&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+                                    <span class="n">rate_kmol_m3s</span><span class="o">=</span><span class="n">Mass_Transfer_NH3_kmol_m3s</span><span class="p">,</span>
+                                    <span class="n">exothermic_heat_kJ_kmol</span><span class="o">=</span><span class="n">Mass_Transfer_NH3_kJ_kmol</span><span class="p">)</span>
+
+<span class="n">absorber</span><span class="o">.</span><span class="n">add_mass_transfer_kmol_m3s</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O(g) -&gt; H2O(aq)&quot;</span><span class="p">,</span>
+                                    <span class="n">stoch_gas</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">},</span>
+                                    <span class="n">stoch_liq</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;H2O&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+                                    <span class="n">rate_kmol_m3s</span><span class="o">=</span><span class="n">Mass_Transfer_H2O_kmol_m3s</span><span class="p">,</span>
+                                    <span class="n">exothermic_heat_kJ_kmol</span><span class="o">=</span><span class="n">Mass_Transfer_H2O_kJ_kmol</span><span class="p">)</span>
+</code></pre></div>
+<p>With the above code the Absorber is Configured, and ready to be deployed.<br />
+In below example Air Flow at Absorber inlet is varied, while all other variables are kept constant.<br />
+A plot of the NH3 Capture rate as a function of Air Flow is then generated.<br />
+Profile plots along the height of the Absorber is available. In the below example the temperature profile is plotted for the highest Air Flow Rate.</p>
+<p><div class="highlight"><pre><span></span><code><span class="n">N</span> <span class="o">=</span> <span class="mi">20</span>
+<span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">N</span><span class="p">,))</span>
+<span class="n">flow_Nm3_h_dry</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">5000</span><span class="p">,</span> <span class="n">N</span><span class="p">)</span>
+
+<span class="n">gas_in</span> <span class="o">=</span> <span class="n">Air</span><span class="p">(</span><span class="n">flow_Nm3_h_dry</span><span class="o">=</span><span class="n">flow_Nm3_h_dry</span><span class="p">,</span>
+             <span class="n">pressure_bara</span><span class="o">=</span><span class="mf">1.0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">,</span>
+             <span class="n">temp_K</span><span class="o">=</span><span class="mf">298.15</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+             <span class="n">humidity_pct</span><span class="o">=</span><span class="mi">100</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+             <span class="n">NH3_parts_per_million</span><span class="o">=</span><span class="mi">25000</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+
+<span class="n">liq_in</span> <span class="o">=</span> <span class="n">MySolvent</span><span class="p">(</span><span class="n">temp_K</span><span class="o">=</span><span class="mf">298.15</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+                   <span class="n">flow_kg_h</span><span class="o">=</span><span class="mi">5000</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+                   <span class="n">HCl_molality</span><span class="o">=</span><span class="mf">0.5</span><span class="o">*</span><span class="n">shape</span><span class="p">,</span>
+                   <span class="n">NH3_molality</span><span class="o">=</span><span class="mf">0.0</span><span class="o">*</span><span class="n">shape</span><span class="p">)</span>
+
+<span class="n">liq_in</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">LiquidEquilibrium_Isothermal</span><span class="p">()</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">liq_in</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.75</span><span class="p">)</span>
+
+<span class="n">gas_out</span><span class="p">,</span> <span class="n">liq_out</span> <span class="o">=</span> <span class="n">absorber</span><span class="o">.</span><span class="n">react</span><span class="p">(</span><span class="n">GasStreamIn</span><span class="o">=</span><span class="n">gas_in</span><span class="p">,</span> <span class="n">LiquidStreamIn</span><span class="o">=</span><span class="n">liq_in</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">CO2_cap</span> <span class="o">=</span> <span class="mi">100</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">gas_out</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">)</span> <span class="o">/</span> <span class="n">gas_in</span><span class="o">.</span><span class="n">get_specie_flow_kg_h</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;NH3&quot;</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">flow_Nm3_h_dry</span><span class="p">,</span> <span class="n">CO2_cap</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Exhaust Gas Flow [Nm3/h]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;NH3 Captured [%]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">absorber</span><span class="o">.</span><span class="n">GasStream</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()[:,</span><span class="mi">19</span><span class="p">]</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">,</span> <span class="n">absorber</span><span class="o">.</span><span class="n">height_m</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;Gas&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">absorber</span><span class="o">.</span><span class="n">LiquidStream</span><span class="o">.</span><span class="n">get_solution_temp_K</span><span class="p">()[:,</span><span class="mi">19</span><span class="p">]</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">,</span> <span class="n">absorber</span><span class="o">.</span><span class="n">height_m</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;Solvent&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">&quot;Temperature [C]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">&quot;Height [m]&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<img width="585" height="422" alt="09" src="https://github.com/user-attachments/assets/2a99f3c3-2036-4ab0-a9da-b692076afd5a" /></p>
+<p><img width="565" height="431" alt="10" src="https://github.com/user-attachments/assets/52059a0a-57e5-48e8-9a7d-0cc25b27f3cd" /></p>
+<h2 id="custom-reactors">Custom Reactors<a class="headerlink" href="#custom-reactors" title="Permanent link">&para;</a></h2>
+<p>Custom reactors for both Gases and Liquids can be made.<br />
+Below is an simple example of a reactor for drying an GasStream.  </p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">testlablib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Dryer</span><span class="p">:</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">pass</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">react</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">GasStreamIn</span><span class="p">):</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">GasStreamIn</span><span class="o">.</span><span class="n">get_gas_temp_K</span><span class="p">()</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+        <span class="n">GasStreamOut</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">GasStreamIn</span><span class="p">)</span>
+
+        <span class="n">flow_H2O_kmol_h</span> <span class="o">=</span> <span class="n">GasStreamOut</span><span class="o">.</span><span class="n">get_gas_flow_kmol_h</span><span class="p">()</span> <span class="o">*</span> <span class="n">GasStreamOut</span><span class="o">.</span><span class="n">get_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">)</span>
+
+        <span class="n">GasStreamOut</span><span class="o">.</span><span class="n">set_gas_flow_kmol_h</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">GasStreamOut</span><span class="o">.</span><span class="n">get_gas_flow_kmol_h</span><span class="p">()</span> <span class="o">-</span> <span class="n">flow_H2O_kmol_h</span><span class="p">)</span>    
+        <span class="n">GasStreamOut</span><span class="o">.</span><span class="n">set_specie_molar_fraction</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mi">0</span> <span class="o">*</span> <span class="n">shape</span><span class="p">)</span>
+        <span class="n">GasStreamOut</span><span class="o">.</span><span class="n">normalize_molar_fractions</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="n">GasStreamOut</span>
+</code></pre></div>
+<p>Note that for GasStreams, the following are stored as numerical values:
+- Temperature
+- Pressure
+- Molar Fractions
+- Molar Flow</p>
+<p>Consequently, a Custom Reactor altering a GasStream must change the above values.<br />
+Other values such as Molarity and Density are not stored as numerical values, but calculated using Ideal Gas Law.  </p>
+<p>Similarly, for LiquidStreams, the following are stored as numerical values:
+- Temperature
+- Mass Fractions
+- Mass Flow</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
