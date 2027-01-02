@@ -2,7 +2,7 @@ import datetime
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-from testlablib import testlablib as lab
+import testlablib as lab
 
 
 

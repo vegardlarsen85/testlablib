@@ -48,7 +48,13 @@ The chain does not empty overnight. 1-methyluric acid has the longest half-life 
 
 ## Running It
 
-From the repository root:
+Install the library first, from the repository root:
+
+```
+pip install -e .
+```
+
+Then, from anywhere:
 
 ```
 python examples/caffeine_metabolism/caffeine_metabolism.py

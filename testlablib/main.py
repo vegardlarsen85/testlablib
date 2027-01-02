@@ -1635,6 +1635,41 @@ class GasStream(_Gas):
 
 
 def GasStreamSum(streams):
+    """
+    Mix several gas streams into one.
+
+    Molar flows add, the composition is the mole weighted average, and the temperature is
+    the molar flow weighted average. The gas counterpart of `LiquidStreamSum`.
+
+    Parameters
+    ----------
+    streams : list of GasStream
+        The streams to mix. The result is built from the first one, so it keeps that
+        stream's species, reactions and property functions.
+
+    Returns
+    -------
+    GasStream
+
+    Examples
+    --------
+    ```python
+    mix = lab.GasStreamSum([flue_gas, air])
+    ```
+
+    Notes
+    -----
+    The mixing temperature is weighted by molar flow alone, not by heat capacity, so it is
+    an enthalpy balance only where the streams have the same cp per kmol. Mixing gases of
+    very different composition will be out by the ratio of their heat capacities.
+
+    Pressure is taken from the first stream and not checked against the others. Mixing
+    streams at different pressures will not warn you.
+
+    Unlike `LiquidStreamSum`, every stream is asked for every specie in the first stream,
+    so they must all carry the same species or the call fails.
+    """
+
     GasStreamOut = deepcopy(streams[0])
     GasStreamOut.temp_K = 0
     GasStreamOut.flow_kmol_h = 0
@@ -1658,6 +1693,50 @@ def GasStreamSum(streams):
 
 
 class GasEquilibrium_Isothermal_Isobaric(_Stochiometry, Serializer, _GasEquilibrium):
+    """
+    Brings a gas stream to chemical equilibrium at fixed temperature and pressure.
+
+    Solves every instantaneous reaction on the stream at once. Temperature and pressure are
+    held, so the heat of reaction goes nowhere - use `GasEquilibrium_Adiabatic_Isobaric` if
+    the gas is allowed to warm or cool.
+
+    The equilibrium constants are with respect to partial pressures in bar. Moles are not
+    conserved when a reaction changes the number of molecules, so the molar flow out may
+    differ from the molar flow in; the mass flow does not change.
+
+    **`react(GasStreamIn, lr=0.75)`** returns a `GasStream`.
+
+    - `GasStreamIn` - the stream to equilibrate. Must carry at least one `add_rxn_insta`.
+    - `lr` - Newton step fraction. Lower it if a difficult system oscillates rather than
+      converging.
+
+    Examples
+    --------
+    Nitrogen dioxide dimerising, `N2O4 = 2 NO2`, starting as pure N2O4 at 1 bar and 298 K
+    with `Kp = 0.14 bar`.
+
+    ```python
+    out = lab.GasEquilibrium_Isothermal_Isobaric().react(dimer, lr=0.75)
+
+    out.get_specie_molar_fraction(id="N2O4")   # [0.689357]
+    out.get_specie_molar_fraction(id="NO2")    # [0.310643]
+    out.get_gas_flow_kmol_h()                  # [118.3883]  kmol/h, was 100
+    out.get_gas_temp_K()                       # [298.15  ]  K, unchanged
+    ```
+
+    The molar flow rises because one N2O4 becomes two NO2. Checking the answer against the
+    constant it was given, `p(NO2)**2 / p(N2O4)` comes back as 0.139985.
+
+    Notes
+    -----
+    The solver stops at `max_epochs` (1000 by default) and warns if it got there without
+    converging. Set `obj.max_epochs` higher for a stiff system.
+
+    Equilibrium constants come from the functions attached with `add_rxn_insta`, which are
+    handed the stream, so they can depend on temperature. At fixed temperature that makes
+    no difference here, but the same function is what gives the adiabatic version its heat
+    of reaction, derived by van't Hoff from how the constant moves with temperature.
+    """
 
     def __init__(self):
         self.firstscan = True
@@ -1773,6 +1852,46 @@ class GasEquilibrium_Isothermal_Isobaric(_Stochiometry, Serializer, _GasEquilibr
 
 
 class GasEquilibrium_Adiabatic_Isobaric(_Stochiometry, Serializer, _GasEquilibrium):
+    """
+    Brings a gas stream to chemical equilibrium at fixed pressure, with no heat exchanged.
+
+    As `GasEquilibrium_Isothermal_Isobaric`, except that the heat of reaction is kept in
+    the gas. Temperature and composition are solved together, since the equilibrium
+    constants move with temperature and the temperature moves with the extent of reaction.
+
+    The heat of reaction is not given separately. It is derived by van't Hoff from how each
+    equilibrium constant varies with temperature, so a constant written as a fixed number
+    carries no heat and this class will behave like the isothermal one.
+
+    **`react(GasStreamIn, lr=0.75)`** returns a `GasStream`.
+
+    - `GasStreamIn` - the stream to equilibrate. Must carry at least one `add_rxn_insta`.
+    - `lr` - Newton step fraction.
+
+    Examples
+    --------
+    The same `N2O4 = 2 NO2` stream, whose constant carries an endothermic 57 kJ/mol.
+
+    ```python
+    out = lab.GasEquilibrium_Adiabatic_Isobaric().react(dimer, lr=0.75)
+
+    out.get_specie_molar_fraction(id="N2O4")   # [0.710836]
+    out.get_specie_molar_fraction(id="NO2")    # [0.289164]
+    out.get_gas_temp_K()                       # [295.9129]  K, down from 298.15
+    ```
+
+    Splitting the dimer takes heat, so the gas cools by 2.2 K and, being cooler, splits
+    less than it did at fixed temperature - 28.9% NO2 against 31.1%.
+
+    Notes
+    -----
+    A heat capacity is required. Load it with `load_heat_capacity_kJ_kmolK` or the
+    temperature cannot be solved.
+
+    If the temperature runs away or the solve will not settle, check the sign and size of
+    the temperature dependence in your equilibrium constant first. A constant that moves
+    the wrong way with temperature turns negative feedback into positive.
+    """
 
     def __init__(self):
         self.firstscan = True
@@ -2662,6 +2781,133 @@ class _Liquid(Serializer):
 
 
 class LiquidStream(_Liquid):
+    """
+    A flowing liquid stream: composition, temperature and mass flow.
+
+    The liquid counterpart of `GasStream`, and the object most unit operations take in and
+    hand back. It carries no volume and no residence time of its own - it is a snapshot of
+    a stream at one point in a flowsheet. For a quantity of liquid sitting somewhere rather
+    than flowing, use `LiquidBulk`.
+
+    One specie is the solvent, named at construction. Everything else is a solute, which is
+    what makes molality and ionic strength meaningful and is why the liquid classes carry
+    activity coefficients where the gas classes do not.
+
+    Subclass it when you want a reusable feed definition. The species, the property
+    functions and the reactions are then set once in `__init__`, and the subclass can take
+    whatever arguments suit the application - a concentration in wt%, a flow in m3/h - rather
+    than mass fractions.
+
+    Construction
+    ------------
+    The calls below are order sensitive. Species must exist before a fraction can be set,
+    and temperature must be set before any property is read.
+
+    1. `add_specie` once per component, with its charge. Use 0 for anything uncharged.
+    2. `load_density_kg_m3` and `load_heat_capacity_kJ_kgK`. Add
+       `load_activity_coefficient` if the solution carries ions, and
+       `load_viscosity_Pas`, `load_diffusivity`, `load_surface_tension_N_m` or
+       `load_thermal_conductivity_kW_mK` if a unit operation asks for them.
+    3. `add_rxn_insta` for anything fast enough to treat as an equilibrium constraint, and
+       `add_rxn_reversible` for anything slow enough to integrate.
+    4. `set_solution_temp_K` and `set_solution_flow_kg_h`.
+    5. The composition, then `normalize_mass_fractions`.
+
+    Attributes
+    ----------
+    flow_kg_h : numpy.ndarray
+        Total mass flow of the stream, one value per sample. `None` until set.
+
+    Methods
+    -------
+    Flow
+        `set_solution_flow_kg_h`, `get_solution_flow_kg_h`, `get_solution_flow_m3_h`,
+        `get_solution_flow_kmol_h`, `get_specie_flow_kg_h`, `get_specie_flow_kmol_h`
+    Composition
+        `set_specie_mass_fraction`, `set_species_molality`, `set_species_molar_fraction`,
+        `normalize_mass_fractions`, `copy_mass_fractions`
+    Concentration
+        `get_specie_mass_fraction`, `get_specie_molarity_kmol_m3`,
+        `get_specie_molality_mol_kg`, `get_specie_molar_fraction`,
+        `get_specie_activity_kmol_m3`, `get_specie_activity_coefficient`
+    Solution properties
+        `get_solution_density_kg_m3`, `get_solution_heat_capacity_kJ_kgK`,
+        `get_solution_molarity_kmol_m3`, `get_solution_ionic_strength_mol_kg`,
+        `get_solution_viscosity_Pas`, `get_solution_surface_tension_N_m`
+    Reactions
+        `add_rxn_insta`, `add_rxn_reversible`, `add_vapor_pressure_bara_henry`,
+        `add_vapor_pressure_bara_raoult`
+
+    Examples
+    --------
+    A brine at two concentrations, solved as two samples in one object. Property functions
+    take the stream itself, so they can depend on the composition - the density below rises
+    with salt content, and the activity coefficient is Debye-Huckel on the ionic strength.
+
+    ```python
+    import numpy as np
+    from testlablib import testlablib as lab
+
+    brine = lab.LiquidStream(solvent_id="H2O")
+
+    brine.add_specie(id="H2O", molar_mass_kg_kmol=18, charge=0)
+    brine.add_specie(id="Na+", molar_mass_kg_kmol=23, charge=1)
+    brine.add_specie(id="Cl-", molar_mass_kg_kmol=35.5, charge=-1)
+
+    def debye_huckel(s, id):
+        I = s.get_solution_ionic_strength_mol_kg()
+        return 10 ** (-0.51 * s.get_specie_charge(id) ** 2 * np.sqrt(I) / (1 + 1.5 * np.sqrt(I)))
+
+    brine.load_density_kg_m3(function=lambda s: 1000 + 40 * s.get_specie_molality_mol_kg(id="Na+"))
+    brine.load_heat_capacity_kJ_kgK(function=lambda s: 4.18 * np.ones(shape=s.get_solution_temp_K().shape))
+    brine.load_activity_coefficient(function=debye_huckel)
+
+    brine.set_solution_temp_K(value=np.array([298.15, 298.15]))
+    brine.set_solution_flow_kg_h(value=np.array([1000.0, 1000.0]))
+
+    brine.set_specie_mass_fraction(id="H2O", value=np.array([1.0, 1.0]))
+    brine.set_species_molality(solutes_molality_mol_kg={"Na+": np.array([0.5, 2.0]),
+                                                        "Cl-": np.array([0.5, 2.0])})
+    ```
+
+    `set_species_molality` is usually the convenient way in for a solution, since it takes
+    the solutes in mol per kg of solvent and works out the mass fractions itself.
+
+    ```python
+    brine.get_solution_density_kg_m3()             # [1020.     1080.    ]  kg/m3
+    brine.get_solution_ionic_strength_mol_kg()     # [   0.5       2.0   ]  mol/kg
+    brine.get_specie_molality_mol_kg(id="Na+")     # [   0.5       2.0   ]  mol/kg
+    brine.get_specie_molarity_kmol_m3(id="Na+")    # [   0.495506  1.933751]  kmol/m3
+    brine.get_specie_mass_fraction(id="Na+")       # [   0.011173  0.041182]
+    brine.get_specie_activity_coefficient(id="Na+")  # [ 0.668337  0.587392]
+    brine.get_specie_activity_kmol_m3(id="Na+")    # [   0.331165  1.135871]  kmol/m3
+    brine.get_solution_flow_m3_h()                 # [   0.980392  0.925926]  m3/h
+    brine.get_specie_flow_kg_h(id="Na+")           # [  11.173184 41.181737]  kg/h
+    ```
+
+    Notes
+    -----
+    Every value is a numpy array whose length is the number of samples, and that length must
+    be the same for every specie and every state variable on the stream. A whole set of
+    operating cases is therefore solved in one pass instead of in a loop, which is where the
+    speed of the library comes from. A single case is simply an array of length one - never
+    a bare float.
+
+    Molality is per kg of **solvent**, molarity is per m3 of **solution**, and mass fraction
+    is of the whole stream. The three only coincide in dilute solution. Reaction rates are
+    expected in kmol/m3.s, so a rate law written on molality is out by a factor of the
+    density over 1000.
+
+    Activities, not concentrations, drive the instantaneous reactions. With no
+    `load_activity_coefficient` the coefficient is whatever the default returns, so for an
+    ionic solution load one or the equilibrium constants will not mean what the literature
+    says they mean.
+
+    `normalize_mass_fractions` must be called after the composition is set by hand. It
+    returns the sum of the fractions as they were before normalising, which is a free check
+    on your own numbers: anything far from one means the stream you described was not the
+    stream you meant.
+    """
 
     def __init__(self, solvent_id):
         super().__init__(solvent_id)
@@ -2688,6 +2934,54 @@ class LiquidStream(_Liquid):
 
 
 class LiquidBulk(_Liquid):
+    """
+    A quantity of liquid sitting somewhere: composition, temperature and mass.
+
+    The same object as `LiquidStream` in every respect except one - it has a mass in kg
+    rather than a flow in kg/h. Use it for the contents of a tank, a vessel or a batch
+    reactor. `LiquidCSTR_Isothermal_Dynamic` and `LiquidCSTR_Adiabatic_Dynamic` take and
+    return one of these.
+
+    Build it the same way as a `LiquidStream`, or convert an existing stream with
+    `LiquidStream_to_LiquidBulk`, which is usually easier since the species, properties
+    and reactions come across with it.
+
+    Attributes
+    ----------
+    quantum_kg : numpy.ndarray
+        Mass of liquid held, one value per sample. `None` until set.
+
+    Methods
+    -------
+    Quantity
+        `set_solution_quantum_kg`, `get_solution_quantum_kg`, `get_solution_quantum_m3`,
+        `get_solution_quantum_kmol`, `get_specie_quantum_kg`, `get_specie_quantum_kmol`
+
+    Everything else - composition, concentration, solution properties and reactions - is
+    inherited and behaves exactly as on `LiquidStream`.
+
+    Examples
+    --------
+    250 kg of 5% brine in a tank.
+
+    ```python
+    tank = lab.LiquidStream_to_LiquidBulk(brine, quantity_kg=np.array([250.0]))
+
+    tank.get_solution_quantum_kg()               # [250.      ]  kg
+    tank.get_solution_quantum_m3()               # [  0.238095]  m3
+    tank.get_solution_quantum_kmol()             # [ 13.4081  ]  kmol
+    tank.get_specie_quantum_kg(id="NaCl")        # [ 12.5     ]  kg
+    tank.get_specie_quantum_kmol(id="NaCl")      # [  0.213675]  kmol
+    tank.get_specie_molarity_kmol_m3(id="NaCl")  # [  0.897436]  kmol/m3
+    ```
+
+    Notes
+    -----
+    Concentrations do not depend on how much you are holding. Molarity, molality and mass
+    fraction are the same whether the tank has 250 kg in it or 2.5 kg; only the quantities
+    scale. A dynamic reactor changes the mass as material enters and leaves, so read
+    `get_solution_quantum_kg` back afterwards rather than assuming it held.
+    """
 
     def __init__(self, solvent_id):
         super().__init__(solvent_id)
@@ -2714,6 +3008,47 @@ class LiquidBulk(_Liquid):
 
 
 class LiquidBulkLog(_StreamFunctions):
+    """
+    Collects a `LiquidBulk` at successive times into one object you can plot.
+
+    A dynamic reactor hands back the bulk as it stands at the end of each call, so running
+    it in a loop gives you a series of separate objects. This stacks them. Create it with
+    the starting bulk, call `append` after every step, and the result behaves like a normal
+    `LiquidBulk` whose arrays have gained a leading time axis.
+
+    Methods
+    -------
+    `append`
+        Add the current state of a bulk to the log.
+
+    Attributes
+    ----------
+    LiquidBulk : LiquidBulk
+        The stacked result. Any getter on it returns an array of shape
+        `(steps + 1, samples)` rather than `(samples,)`.
+
+    Examples
+    --------
+    ```python
+    log = lab.LiquidBulkLog(tank)
+
+    while now < stop:
+        tank, _ = reactor.react(LiquidBulkInit=tank, ...)
+        log.append(tank)
+
+    log.LiquidBulk.get_specie_molarity_kmol_m3(id="NaCl")[:, 0]   # the whole series
+    log.LiquidBulk.get_solution_temp_K()[-1, 0]                   # the last point
+    ```
+
+    Notes
+    -----
+    The log holds one row per `append` plus one for the state it was created with, so the
+    row count is one more than the number of steps. If you are plotting against a list of
+    timestamps, build that list the same way - seed it with the start time before the loop.
+
+    Index the sample dimension explicitly when plotting. `[:, 0]` is the whole history of
+    the first sample; leaving it off hands matplotlib a two dimensional array.
+    """
 
     def __init__(self, LiquidBulkIn):
         self.LiquidBulk = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=LiquidBulkIn, num_of_heights=1)
@@ -2728,24 +3063,64 @@ class LiquidBulkLog(_StreamFunctions):
 
 
 def LiquidStream_to_LiquidBulk(LiquidStreamIn, quantity_kg):
+    """
+    Turn a flowing stream into a quantity held somewhere.
+
+    Everything comes across - species, reactions, property functions, temperature and
+    composition. The flow in kg/h is replaced by a mass in kg. This is the normal way to
+    set up the starting contents of a batch or dynamic reactor: define the liquid once as a
+    `LiquidStream`, then convert.
+
+    Parameters
+    ----------
+    LiquidStreamIn : LiquidStream
+        The stream to convert.
+    quantity_kg : numpy.ndarray
+        Mass to hold, one value per sample.
+
+    Returns
+    -------
+    LiquidBulk
+
+    Examples
+    --------
+    ```python
+    tank = lab.LiquidStream_to_LiquidBulk(brine, quantity_kg=np.array([250.0]))
+    ```
+
+    Notes
+    -----
+    The composition, temperature and info of the new bulk are copies, so changing one
+    object leaves the other alone. You can keep feeding the original stream into a reactor
+    after converting it.
+
+    Reactions and property functions are shared rather than copied. They are definitions
+    and nothing mutates them, but it does mean adding a reaction to the bulk afterwards
+    will not add it to the stream, and the reaction counts would then disagree. Define the
+    reactions before converting.
+    """
 
     bulk = LiquidBulk(solvent_id=LiquidStreamIn.solvent_id)
 
+    # Composition, temperature and info are state and are copied, so that changing one
+    # object does not change the other. Reactions and property functions are definitions,
+    # never mutated, and are shared - deepcopying them would clone the bound methods they
+    # hold and with them the whole stream.
     bulk.liquid_type = "bulk"
-    bulk.info = LiquidStreamIn.info
-    bulk.function = LiquidStreamIn.function
+    bulk.info = deepcopy(LiquidStreamIn.info)
+    bulk.function = dict(LiquidStreamIn.function)
 
-    bulk.specie = LiquidStreamIn.specie
-    bulk.rxn_insta = LiquidStreamIn.rxn_insta
-    bulk.rxn_reversible = LiquidStreamIn.rxn_reversible
-    bulk.vapor_pressure_bara = LiquidStreamIn.vapor_pressure_bara
+    bulk.specie = deepcopy(LiquidStreamIn.specie)
+    bulk.rxn_insta = dict(LiquidStreamIn.rxn_insta)
+    bulk.rxn_reversible = dict(LiquidStreamIn.rxn_reversible)
+    bulk.vapor_pressure_bara = dict(LiquidStreamIn.vapor_pressure_bara)
 
     bulk.num_of_species = LiquidStreamIn.num_of_species
     bulk.num_of_rxn_insta = LiquidStreamIn.num_of_rxn_insta
     bulk.num_of_rxn_reversible = LiquidStreamIn.num_of_rxn_reversible
     bulk.num_of_vapor_pressure_bara = LiquidStreamIn.num_of_vapor_pressure_bara
 
-    bulk.temp_K = LiquidStreamIn.temp_K
+    bulk.temp_K = deepcopy(LiquidStreamIn.temp_K)
     bulk.set_solution_quantum_kg(value=quantity_kg)
 
     bulk.density_kg_m3 = LiquidStreamIn.density_kg_m3
@@ -2760,23 +3135,62 @@ def LiquidStream_to_LiquidBulk(LiquidStreamIn, quantity_kg):
 
 
 def LiquidBulk_to_LiquidStream(LiquidBulkIn, flow_kg_h):
+    """
+    Turn a held quantity into a flowing stream.
+
+    The reverse of `LiquidStream_to_LiquidBulk`. The mass in kg is replaced by a flow in
+    kg/h; everything else comes across unchanged. Use it to draw product off a tank and
+    send it on to the next unit operation.
+
+    Parameters
+    ----------
+    LiquidBulkIn : LiquidBulk
+        The bulk to convert.
+    flow_kg_h : numpy.ndarray
+        Mass flow of the new stream, one value per sample.
+
+    Returns
+    -------
+    LiquidStream
+
+    Examples
+    --------
+    ```python
+    draw = lab.LiquidBulk_to_LiquidStream(tank, flow_kg_h=np.array([40.0]))
+
+    draw.get_solution_flow_kg_h()            # [40.      ]  kg/h
+    draw.get_solution_flow_m3_h()            # [ 0.038095]  m3/h
+    draw.get_specie_flow_kg_h(id="NaCl")     # [ 2.      ]  kg/h
+    ```
+
+    Notes
+    -----
+    The flow you ask for is not checked against what the tank holds, and converting does
+    not empty it. This only changes how the same liquid is described. If the draw is meant
+    to deplete the tank, that is the reactor's outlet flow, not this.
+
+    Composition, temperature and info are copied, so the two objects are independent. See
+    `LiquidStream_to_LiquidBulk` for what is shared and why.
+    """
+
     stream = LiquidStream(solvent_id=LiquidBulkIn.solvent_id)
 
+    # See LiquidStream_to_LiquidBulk: state is copied, definitions are shared.
     stream.liquid_type = "stream"
-    stream.info = LiquidBulkIn.info
-    stream.function = LiquidBulkIn.function
+    stream.info = deepcopy(LiquidBulkIn.info)
+    stream.function = dict(LiquidBulkIn.function)
 
-    stream.specie = LiquidBulkIn.specie
-    stream.rxn_insta = LiquidBulkIn.rxn_insta
-    stream.rxn_reversible = LiquidBulkIn.rxn_reversible
-    stream.vapor_pressure_bara = LiquidBulkIn.vapor_pressure_bara
+    stream.specie = deepcopy(LiquidBulkIn.specie)
+    stream.rxn_insta = dict(LiquidBulkIn.rxn_insta)
+    stream.rxn_reversible = dict(LiquidBulkIn.rxn_reversible)
+    stream.vapor_pressure_bara = dict(LiquidBulkIn.vapor_pressure_bara)
 
     stream.num_of_species = LiquidBulkIn.num_of_species
     stream.num_of_rxn_insta = LiquidBulkIn.num_of_rxn_insta
     stream.num_of_rxn_reversible = LiquidBulkIn.num_of_rxn_reversible
     stream.num_of_vapor_pressure_bara = LiquidBulkIn.num_of_vapor_pressure_bara
 
-    stream.temp_K = LiquidBulkIn.temp_K
+    stream.temp_K = deepcopy(LiquidBulkIn.temp_K)
     stream.set_solution_flow_kg_h(value=flow_kg_h)
 
     stream.density_kg_m3 = LiquidBulkIn.density_kg_m3
@@ -2791,6 +3205,49 @@ def LiquidBulk_to_LiquidStream(LiquidBulkIn, flow_kg_h):
 
 
 def LiquidStreamSum(streams):
+    """
+    Mix several liquid streams into one.
+
+    Flows add, the composition is the mass weighted average, and the temperature is the
+    flow weighted average. Species missing from a stream count as zero in it, so streams do
+    not have to carry the same list.
+
+    Parameters
+    ----------
+    streams : list of LiquidStream
+        The streams to mix. The result is built from the first one, so it keeps that
+        stream's species, reactions and property functions.
+
+    Returns
+    -------
+    LiquidStream
+
+    Examples
+    --------
+    1000 kg/h of 5% brine at 298.15 K meeting 500 kg/h of water at 353.15 K.
+
+    ```python
+    mix = lab.LiquidStreamSum([brine, hot_water])
+
+    mix.get_solution_flow_kg_h()                # [1500.      ]  kg/h
+    mix.get_solution_temp_K()                   # [ 316.4833  ]  K
+    mix.get_specie_mass_fraction(id="NaCl")     # [   0.033333]
+    ```
+
+    Notes
+    -----
+    The mixing temperature is weighted by mass flow alone, not by heat capacity, so it is
+    an enthalpy balance only where the streams have the same cp. Mixing streams of genuinely
+    different composition - a solvent with an aqueous stream - will be out by the ratio of
+    their heat capacities. It also carries no heat of mixing.
+
+    Flows are taken as absolute values, so a stream entered with a negative flow is added
+    rather than subtracted.
+
+    Any specie present in a later stream but not in the first is dropped, because the result
+    is built from the first stream. Put the stream with the full species list first.
+    """
+
     LiquidStreamOut = deepcopy(streams[0])
     LiquidStreamOut.temp_K = 0
     LiquidStreamOut.flow_kg_h = 0
@@ -2816,6 +3273,50 @@ def LiquidStreamSum(streams):
 
 
 class LiquidEquilibrium_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium):
+    """
+    Brings a liquid stream to chemical equilibrium at fixed temperature.
+
+    Solves every instantaneous reaction on the stream at once - acid-base dissociation,
+    complexation, ion pairing, anything fast enough that it is always at equilibrium.
+    Temperature is held, so the heat of reaction goes nowhere; use
+    `LiquidEquilibrium_Adiabatic` if the liquid is allowed to warm.
+
+    Worth running on any stream before handing it to a dynamic reactor, so that it starts
+    on its own equilibrium manifold rather than being dragged onto it during the first
+    step.
+
+    **`react(LiquidStreamIn, lr=0.75)`** returns the same type that was passed in.
+
+    - `LiquidStreamIn` - a `LiquidStream` or `LiquidBulk`. Must carry at least one
+      `add_rxn_insta`.
+    - `lr` - Newton step fraction. Lower it if a difficult system oscillates.
+
+    Examples
+    --------
+    Water dissociation, `H2O = H+ + OH-`, on a stream seeded with 0.1 mol/kg each of
+    H+ and OH- - far out of equilibrium, so they neutralise.
+
+    ```python
+    out = lab.LiquidEquilibrium_Isothermal().react(salt_water, lr=0.5)
+
+    out.get_specie_molarity_kmol_m3(id="H+")   # [1.28e-07]  kmol/m3
+    out.get_solution_temp_K()                  # [298.15  ]  K, unchanged
+    -np.log10(out.get_specie_activity_kmol_m3(id="H+"))   # [7.0022]  pH
+    ```
+
+    Notes
+    -----
+    Activities drive the solve, not concentrations. Without
+    `load_activity_coefficient` the coefficients are whatever the default returns, and an
+    ionic system will not land where the literature says it should. The pH above is from
+    the activity, which is why it is 7.0022 rather than exactly 7.
+
+    The solver stops at `max_epochs` (1000 by default) and warns if it got there without
+    converging. Set `obj.max_epochs` higher for a stiff system.
+
+    Mass fractions are floored at 1e-18 rather than zero, since the residuals are solved in
+    logarithms. A specie you set to zero will come back as a very small number.
+    """
 
     def __init__(self):
         self.firstscan = True
@@ -2928,6 +3429,46 @@ class LiquidEquilibrium_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium
 
 
 class LiquidEquilibrium_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium):
+    """
+    Brings a liquid stream to chemical equilibrium with no heat exchanged.
+
+    As `LiquidEquilibrium_Isothermal`, except that the heat of reaction stays in the
+    liquid. Temperature and composition are solved together, since the equilibrium
+    constants move with temperature and the temperature moves with the extent of reaction.
+
+    The heat of reaction is not given separately. It is derived by van't Hoff from how each
+    equilibrium constant varies with temperature, so a constant written as a fixed number
+    carries no heat and this class will behave like the isothermal one.
+
+    **`react(LiquidStreamIn, lr=0.75)`** returns the same type that was passed in.
+
+    - `LiquidStreamIn` - a `LiquidStream` or `LiquidBulk`. Must carry at least one
+      `add_rxn_insta`.
+    - `lr` - Newton step fraction.
+
+    Examples
+    --------
+    The same neutralisation, whose `Kw` carries the 55.8 kJ/mol of water dissociation.
+
+    ```python
+    out = lab.LiquidEquilibrium_Adiabatic().react(salt_water, lr=0.5)
+
+    out.get_solution_temp_K()                  # [299.4748]  K, up from 298.15
+    out.get_specie_molarity_kmol_m3(id="H+")   # [1.346e-07]  kmol/m3
+    -np.log10(out.get_specie_activity_kmol_m3(id="H+"))   # [6.9804]  pH
+    ```
+
+    Neutralising 0.1 mol/kg releases enough heat to raise 4.18 kJ/kg.K of water by 1.3 K,
+    and the warmer water dissociates slightly more, so the pH lands a little below 7.
+
+    Notes
+    -----
+    A heat capacity is required. Load it with `load_heat_capacity_kJ_kgK` or the
+    temperature cannot be solved.
+
+    Heat of mixing, dilution and any other enthalpy that is not a reaction are not
+    included. Only the reactions carry heat here.
+    """
 
     def __init__(self):
         self.firstscan = True
@@ -3034,6 +3575,55 @@ class LiquidEquilibrium_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium)
 
 
 class LiquidEquilibrium_QPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _GasEquilibrium, _VaporLiquidEquilibrium, _Flash, _StreamFunctions):
+    """
+    Flashes a liquid at a given heat duty and pressure.
+
+    Add or remove heat at fixed pressure and let the liquid work out its own temperature
+    and how much of it boils off. This is the flash you want for a reboiler, a flash drum
+    downstream of a heater, or anything where you know the duty rather than the
+    temperature. Chemical equilibrium in the liquid is solved at the same time.
+
+    The split between phases comes from the vapour pressures on the stream, added with
+    `add_vapor_pressure_bara_raoult` for solvents and `add_vapor_pressure_bara_henry` for
+    dissolved gases.
+
+    **`react(LiquidStreamIn, heat_kW, pressure_bara, lr, flash_always_occur)`** returns
+    `(GasStream, LiquidStream)`.
+
+    - `heat_kW` - duty added to the feed. Negative cools it.
+    - `pressure_bara` - pressure the flash happens at.
+    - `flash_always_occur` - set `False` if any sample may sit below its boiling point, so
+      that those samples are allowed to return no vapour at all. `True` forces a vapour
+      phase on every sample.
+    - `GasStreamRef` on the constructor - a `GasStream` carrying the species the vapour may
+      contain, and their heat capacities. Left as `None` one is built from the liquid.
+
+    Examples
+    --------
+    1000 kg/h of 20 wt% ammonia solution at 353.15 K, flashed at 1 bara.
+
+    ```python
+    flash = lab.LiquidEquilibrium_QPFlash(GasStreamRef=vapour)
+    gas, liq = flash.react(LiquidStreamIn=feed, heat_kW=np.array([100.0]),
+                           pressure_bara=np.array([1.0]), lr=0.5, flash_always_occur=False)
+
+    gas.get_gas_flow_kmol_h()        # [  8.1999]  kmol/h
+    liq.get_solution_flow_kg_h()     # [853.95  ]  kg/h
+    liq.get_solution_temp_K()        # [373.614 ]  K
+    ```
+
+    With no duty nothing boils and the feed passes through at 353.15 K. At 100 kW it
+    reaches 373.6 K and 8.2 kmol/h leaves as vapour; at 300 kW, 30.0 kmol/h leaves and the
+    temperature barely moves past 373.65 K, because once it is boiling the duty goes into
+    latent heat rather than into warming the liquid.
+
+    Notes
+    -----
+    Henry coefficients follow the NIST convention, `H * p = c`, with the concentration unit
+    set by the `liq_unit` argument.
+
+    `lr` has no default here - pass it explicitly. 0.5 is a reasonable starting point.
+    """
 
     def __init__(self, GasStreamRef=None):
         self.firstscan = True
@@ -3281,6 +3871,59 @@ class LiquidEquilibrium_QPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _
 
 
 class LiquidEquilibrium_TPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _GasEquilibrium, _VaporLiquidEquilibrium, _Flash, _StreamFunctions):
+    """
+    Flashes a liquid at a given temperature and pressure.
+
+    The companion to `LiquidEquilibrium_QPFlash`, for when you know the temperature rather
+    than the duty. Chemical equilibrium in the liquid is solved at the same time.
+
+    **`react(LiquidStreamIn, temp_K, pressure_bara, lr, flash_always_occur)`** returns
+    `(GasStream, LiquidStream)`.
+
+    - `temp_K`, `pressure_bara` - the conditions to flash at.
+    - `flash_always_occur` - set `False` if any sample may sit below its boiling point, so
+      that those samples are allowed to return no vapour at all. `True` forces a vapour
+      phase on every sample.
+    - `GasStreamRef` on the constructor - a `GasStream` carrying the species the vapour may
+      contain. Left as `None` one is built from the liquid.
+
+    Examples
+    --------
+    1000 kg/h of 20 wt% ammonia solution, whose bubble pressure at 353.15 K is 0.561 bar.
+
+    ```python
+    flash = lab.LiquidEquilibrium_TPFlash(GasStreamRef=vapour)
+    gas, liq = flash.react(LiquidStreamIn=feed, temp_K=np.array([353.15]),
+                           pressure_bara=np.array([1.0]), lr=0.5, flash_always_occur=False)
+
+    gas.get_gas_flow_kmol_h()        # [   0.0]  kmol/h, nothing boils at 1 bar
+    liq.get_solution_flow_kg_h()     # [1000.0]  kg/h, the feed passes straight through
+    ```
+
+    Notes
+    -----
+    Specifying both temperature and pressure is a harder problem than specifying a duty,
+    and for a feed that is nearly one component it is close to ill-posed: the range of
+    pressures holding two phases can be a hundredth of a bar wide, with everything liquid
+    above it and everything vapour below. Inside that range this solver does not reliably
+    converge. On the ammonia feed above the answers across 0.52 to 0.56 bar were not
+    monotonic in pressure and several did not converge, while still returning a mass
+    balance closing to 1e-13 - so **the mass balance is not a check on the answer**, it is
+    enforced whatever the solver does.
+
+    Watch for the convergence warning and treat a result without one as the only
+    trustworthy result. Where you have a choice, `LiquidEquilibrium_QPFlash` is the better
+    behaved of the two, because the temperature is free to settle rather than being pinned.
+
+    Below about the bubble pressure the liquid vaporises completely, and the residuals then
+    take the logarithm of a zero mass fraction. That shows up as a `LinAlgError` from the
+    solver rather than as a clear message.
+
+    Henry coefficients follow the NIST convention, `H * p = c`, with the concentration unit
+    set by the `liq_unit` argument.
+
+    `lr` has no default here - pass it explicitly.
+    """
 
     def __init__(self, GasStreamRef=None):
         self.firstscan = True
@@ -3546,6 +4189,56 @@ class LiquidEquilibrium_TPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _
 
 
 class LiquidCSTR_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium, _LiquidCSTR):
+    """
+    A continuous stirred tank at steady state and fixed temperature.
+
+    Perfectly mixed, so the contents are the outlet. Feed in, product out, rate reactions
+    running on the whole volume, and any instantaneous reactions held at equilibrium
+    throughout. Solves straight for the steady state rather than integrating to it - use
+    `LiquidCSTR_Isothermal_Dynamic` if you want the approach as well as the destination.
+
+    **`__init__(volume_m3)`** then **`react(LiquidStreamIn, lr=0.25)`** returns a
+    `LiquidStream`.
+
+    Residence time is volume over volumetric feed rate, and that is what sets conversion.
+
+    Examples
+    --------
+    1000 kg/h of 2 wt% A, reacting `A = B` with a 10 min half-life forward and an
+    equilibrium 20:1 in favour of B.
+
+    ```python
+    out = lab.LiquidCSTR_Isothermal(volume_m3=np.array([0.20])).react(
+        LiquidStreamIn=feed, lr=0.25)
+
+    out.get_specie_mass_fraction(id="B")   # [0.008912]  44.6% converted
+    ```
+
+    | volume | residence time | conversion |
+    |---|---|---|
+    | 0.05 m3 | 3 min | 17.1% |
+    | 0.20 m3 | 12 min | 44.6% |
+    | 1.00 m3 | 60 min | 77.6% |
+
+    Notes
+    -----
+    **A strictly irreversible reaction will crash this class.** A rate law returning
+    exactly zero backwards puts a `log(0)` in the residual and the solve dies with
+    `LinAlgError: SVD did not converge`. Give the reverse direction a small non-zero rate.
+    The fault is in the infinite-reactor warm start, so it happens whatever `volume_m3`
+    you pass.
+
+    The solve runs twice: once at infinite volume, which is pure equilibrium and easy, then
+    again at the volume you asked for, starting from that answer. That warm start is what
+    makes a fast reaction converge at all. `reactors = [np.inf, 1.0]` in the source is the
+    list of steps, and intermediate values can be added there if a stiff case will not
+    settle.
+
+    Convergence is declared when the Newton step falls below 0.5% of the composition, so
+    do not read more than about three significant figures off the result.
+
+    `lr` is the Newton step fraction. Lower it if the solve oscillates.
+    """
 
     def __init__(self, volume_m3):
         self.firstscan = True
@@ -3687,6 +4380,59 @@ class LiquidCSTR_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium, _Liqu
 
 
 class LiquidCSTR_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _LiquidCSTR):
+    """
+    A continuous stirred tank at steady state, with an energy balance.
+
+    As `LiquidCSTR_Isothermal`, except the outlet temperature is solved rather than given.
+    Heat of reaction stays in the liquid, and a jacket duty can be added or removed.
+    Despite the name it is not restricted to adiabatic operation - pass `heat_kW=0` for
+    that, or a duty for a jacketed tank.
+
+    Composition and temperature are solved together, which matters as soon as the rate
+    depends on temperature: a hotter tank reacts faster, which makes it hotter still.
+
+    **`__init__(volume_m3)`** then **`react(LiquidStreamIn, heat_kW, lr=0.25)`** returns a
+    `LiquidStream`.
+
+    Examples
+    --------
+    The same 0.20 m3 tank and 1000 kg/h feed, now with a 60 MJ/kmol exothermic reaction and
+    an Arrhenius rate at 50 kJ/mol.
+
+    ```python
+    out = lab.LiquidCSTR_Adiabatic(volume_m3=np.array([0.20])).react(
+        LiquidStreamIn=feed, heat_kW=np.array([0.0]), lr=0.25)
+
+    out.get_solution_temp_K()              # [299.554 ]  K, feed was 298.15
+    out.get_specie_mass_fraction(id="B")   # [0.009361]  46.8% converted
+    ```
+
+    | duty | outlet T | conversion |
+    |---|---|---|
+    | -20 kW | 280.7 K | 19.1% |
+    | 0 kW | 299.6 K | 46.8% |
+    | +20 kW | 318.3 K | 72.3% |
+
+    Cooling the same tank by 20 kW costs more than half the conversion, because the rate
+    falls with temperature faster than the extra residence time can make up.
+
+    Notes
+    -----
+    **A strictly irreversible reaction will crash this class**, for the same reason as
+    `LiquidCSTR_Isothermal` - see that class. Give the reverse direction a small non-zero
+    rate.
+
+    A heat capacity is required, loaded with `load_heat_capacity_kJ_kgK`.
+
+    Heat of reaction for the instantaneous reactions is derived by van't Hoff from the
+    temperature dependence of their equilibrium constants. A constant written as a fixed
+    number carries no heat. Rate reactions take theirs from
+    `exothermic_heat_kJ_kmol` instead, which is given directly.
+
+    An exothermic reaction in a poorly cooled tank can have more than one steady state.
+    Nothing here will tell you that - the solver returns whichever one it reaches from the
+    warm start. If that matters, sweep the duty and watch for a jump.
+    """
 
     def __init__(self, volume_m3):
         self.firstscan = True
@@ -3847,6 +4593,63 @@ class LiquidCSTR_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _Liqui
 
 
 class LiquidCSTR_QPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _LiquidCSTR, _Flash, _StreamFunctions, _VaporLiquidEquilibrium, _GasEquilibrium):
+    """
+    A boiling stirred tank at steady state.
+
+    `LiquidCSTR_Adiabatic` and `LiquidEquilibrium_QPFlash` in one: a tank that reacts and
+    boils at the same time, at a given duty and pressure. Reaction, energy balance and the
+    vapour-liquid split are solved together, which they have to be - boiling pins the
+    temperature, the temperature sets the rate, and the rate releases more heat.
+
+    This is a reactive flash drum, a reboiler with chemistry in it, or any vessel where
+    the duty is large enough to take the contents to their boiling point.
+
+    **`__init__(volume_m3)`** then
+    **`react(LiquidStreamIn, heat_kW, pressure_bara, lr, flash_always_occur)`** returns
+    `(GasStream, LiquidStream)`.
+
+    - `flash_always_occur` - set `False` if any sample may stay below its boiling point.
+
+    Examples
+    --------
+    A 0.20 m3 tank, 1000 kg/h of 2 wt% A reacting `A = B`, held at 1 bara.
+
+    ```python
+    gas, liq = lab.LiquidCSTR_QPFlash(volume_m3=np.array([0.20])).react(
+        LiquidStreamIn=feed, heat_kW=np.array([200.0]), pressure_bara=np.array([1.0]),
+        lr=0.25, flash_always_occur=False)
+
+    liq.get_solution_temp_K()             # [372.916]  K
+    gas.get_gas_flow_kmol_h()             # [ 10.466]  kmol/h
+    liq.get_solution_flow_kg_h()          # [811.60 ]  kg/h
+    liq.get_specie_mass_fraction(id="B")  # [  0.023465]
+    ```
+
+    | duty | outlet T | vapour | liquid out | w(B) |
+    |---|---|---|---|---|
+    | 0 kW | 299.6 K | none | 1000.0 kg/h | 0.009361 |
+    | 200 kW | 372.9 K | 10.5 kmol/h | 811.6 kg/h | 0.023465 |
+    | 600 kW | 373.4 K | 45.3 kmol/h | 184.7 kg/h | 0.103120 |
+
+    Past the boiling point the temperature stops moving and the duty goes into vapour
+    instead. B is then concentrated twice over - more of it is made because the tank is
+    hotter, and what is left behind is boiled down.
+
+    With no duty the answer is identical to `LiquidCSTR_Adiabatic` on the same tank,
+    299.554 K and 0.009361, which is the check that the two paths agree.
+
+    Notes
+    -----
+    Vapour pressures on the feed are what allow anything to boil -
+    `add_vapor_pressure_bara_raoult` for solvents, `add_vapor_pressure_bara_henry` for
+    dissolved gases. Without them the tank simply heats up.
+
+    The same irreversible-reaction limitation applies as in `LiquidCSTR_Isothermal`, since
+    the tank underneath is `LiquidCSTR_Adiabatic`. Give the reverse direction a small
+    non-zero rate.
+
+    `lr` has no default here - pass it explicitly. 0.25 is a reasonable starting point.
+    """
 
     def __init__(self, volume_m3):
         self.firstscan = True
@@ -4100,6 +4903,53 @@ class LiquidCSTR_QPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _LiquidC
 
 
 class LiquidPFR_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
+    """
+    A plug flow reactor at fixed temperature.
+
+    Liquid moves down a tube without mixing back, so composition changes with distance and
+    every element of fluid sees the same history. Integrated along the length rather than
+    solved at a point. Instantaneous reactions are held at equilibrium at every position.
+
+    **`__init__(position_m, cross_sectional_area_m2)`** then
+    **`react(LiquidStreamIn, step_size_m, lr=0.75)`** returns a `LiquidStream`.
+
+    - `position_m` and `cross_sectional_area_m2` are arrays of the same length, giving the
+      area at each position. Two points is a plain tube; more lets the bore change along
+      the length, and the area is interpolated between them.
+    - `step_size_m` - the largest marching step. Smaller steps are taken automatically
+      where something is moving quickly.
+
+    After the call, `self.LiquidStream` holds the profile along the tube and
+    `self.LiquidStream.position_m` the positions it was sampled at.
+
+    Examples
+    --------
+    The same duty as the stirred tanks - 1000 kg/h of 2 wt% A reacting `A = B` in 0.2 m3 -
+    but as a 10 m tube of 0.02 m2 instead of a tank.
+
+    ```python
+    tube = lab.LiquidPFR_Isothermal(position_m=np.array([0.0, 10.0]),
+                                    cross_sectional_area_m2=np.array([0.02, 0.02]))
+    out = tube.react(LiquidStreamIn=feed, step_size_m=0.05, lr=0.75)
+
+    out.get_specie_mass_fraction(id="B")   # [0.011109]  55.5% converted
+    ```
+
+    `LiquidCSTR_Isothermal` of the same volume gives 44.6%. The tube wins because a stirred
+    tank runs entirely at its outlet composition, where A is already depleted and the rate
+    is therefore low, while the tube spends its first metres at the full feed
+    concentration. That gap widens with conversion and with reaction order.
+
+    Notes
+    -----
+    Unlike the steady-state stirred tanks, this class takes strictly irreversible reactions
+    without complaint. It marches rather than solving a residual, so there is no logarithm
+    to divide by zero.
+
+    Residence time is not an argument. It follows from the volume and the volumetric flow,
+    and the volumetric flow follows from the density, so a density that changes with
+    composition changes the residence time as well.
+    """
 
     def __init__(self, position_m, cross_sectional_area_m2):
 
@@ -4208,6 +5058,46 @@ class LiquidPFR_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium, _Strea
 
 
 class LiquidPFR_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
+    """
+    A plug flow reactor with no heat exchanged through the wall.
+
+    As `LiquidPFR_Isothermal`, except the temperature is integrated along the tube as well.
+    Heat of reaction stays in the liquid, so an exothermic reaction leaves a temperature
+    profile rising from inlet to outlet, and the rate rises with it.
+
+    **`__init__(position_m, cross_sectional_area_m2)`** then
+    **`react(LiquidStreamIn, step_size_m, lr=0.75)`** returns a `LiquidStream`.
+
+    Examples
+    --------
+    The same 10 m tube, now letting the temperature run.
+
+    ```python
+    tube = lab.LiquidPFR_Adiabatic(position_m=np.array([0.0, 10.0]),
+                                   cross_sectional_area_m2=np.array([0.02, 0.02]))
+    out = tube.react(LiquidStreamIn=feed, step_size_m=0.05, lr=0.75)
+
+    out.get_specie_mass_fraction(id="B")   # [0.011575]  57.9% converted
+    out.get_solution_temp_K()              # [299.886 ]  K, inlet was 298.15
+    ```
+
+    The profile along the tube is in `tube.LiquidStream` against
+    `tube.LiquidStream.position_m`, which is usually what you want to plot - the outlet
+    value alone hides whether the temperature climbed smoothly or ran away somewhere in
+    the middle.
+
+    Notes
+    -----
+    A heat capacity is required, loaded with `load_heat_capacity_kJ_kgK`.
+
+    The marching step is limited so the temperature cannot move more than about 5 K in one
+    step, on top of the composition limit. A runaway therefore shows up as a very slow run
+    rather than as an error.
+
+    Heat of reaction for the rate reactions comes from `exothermic_heat_kJ_kmol`. For the
+    instantaneous ones it is derived by van't Hoff from how their equilibrium constants
+    move with temperature, so a constant written as a fixed number carries no heat.
+    """
 
     def __init__(self, position_m, cross_sectional_area_m2):
 
@@ -4356,6 +5246,61 @@ class LiquidPFR_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _Stream
 
 
 class LiquidCSTR_Isothermal_Dynamic(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
+    """
+    A stirred tank integrated forward in time at fixed temperature.
+
+    Takes the tank contents as a `LiquidBulk`, advances them by one block of time, and
+    hands them back. Call it in a loop to get a trajectory. Set both flows to zero and it
+    is a closed batch; give it a feed and a draw and it is a continuous tank starting up,
+    being disturbed, or shutting down.
+
+    Instantaneous reactions are held at equilibrium at every step rather than integrated,
+    so a fast binding or dissociation does not force a small time step.
+
+    **`react(LiquidBulkInit, LiquidStreamIn, flow_out_kg_h, step_size_tot_s, step_size_s,
+    lr=0.25)`** returns `(LiquidBulk, LiquidStream)` - the contents at the end of the block
+    and the same thing expressed as the outlet stream.
+
+    - `step_size_tot_s` - how far to advance in this call.
+    - `step_size_s` - the largest internal step. The solver will take smaller ones when
+      something is moving quickly.
+
+    Examples
+    --------
+    A 0.2 m3 tank starting free of A, fed 1000 kg/h of 2 wt% A, stepped forward in two
+    minute blocks.
+
+    ```python
+    tank = lab.LiquidStream_to_LiquidBulk(start, quantity_kg=np.array([200.0]))
+    reactor = lab.LiquidCSTR_Isothermal_Dynamic()
+    log = lab.LiquidBulkLog(tank)
+
+    while now < stop:
+        tank, outlet = reactor.react(LiquidBulkInit=tank, LiquidStreamIn=feed,
+                                     flow_out_kg_h=np.array([1000.0]),
+                                     step_size_tot_s=120.0, step_size_s=120.0, lr=0.25)
+        log.append(tank)
+
+    tank.get_specie_mass_fraction(id="B")   # [0.008866] after 80 min
+    ```
+
+    That settles on 0.008866 against 0.008912 from `LiquidCSTR_Isothermal` on the same
+    duty - agreeing to within that class's 0.5% convergence tolerance.
+
+    Notes
+    -----
+    Unlike the steady-state tanks, this class takes strictly irreversible reactions without
+    complaint. There is no logarithm in its residual.
+
+    Discrete events - a dose, a charge, an injection - are applied to the bulk between
+    calls rather than written as reactions. Change the mass fractions, renormalise, and
+    carry on.
+
+    Mass is not conserved by the call. Feed and draw change the tank contents, so read
+    `get_solution_quantum_kg` back rather than assuming it held.
+
+    Collect the trajectory with `LiquidBulkLog` rather than by hand.
+    """
 
     def __init__(self):
         self.info = {}
@@ -4483,6 +5428,54 @@ class LiquidCSTR_Isothermal_Dynamic(_Stochiometry, Serializer, _LiquidEquilibriu
 
 
 class LiquidCSTR_Adiabatic_Dynamic(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
+    """
+    A stirred tank integrated forward in time, with an energy balance.
+
+    As `LiquidCSTR_Isothermal_Dynamic`, except the temperature is a state as well. Heat of
+    reaction stays in the liquid, a jacket duty can be added, and the feed carries its own
+    enthalpy in. Use it for start-up, for a batch that heats itself, or for anything where
+    the question is whether a tank runs away rather than where it settles.
+
+    **`react(LiquidBulkInit, LiquidStreamIn, flow_out_kg_h, heat_kW, step_size_tot_s,
+    step_size_s, lr=0.25)`** returns `(LiquidBulk, LiquidStream)`.
+
+    Examples
+    --------
+    The same 0.2 m3 tank and feed as the isothermal version, now letting the temperature
+    find itself.
+
+    ```python
+    tank, outlet = reactor.react(LiquidBulkInit=tank, LiquidStreamIn=feed,
+                                 flow_out_kg_h=np.array([1000.0]), heat_kW=np.array([0.0]),
+                                 step_size_tot_s=120.0, step_size_s=120.0, lr=0.25)
+
+    tank.get_specie_mass_fraction(id="B")   # [0.009312]  after 80 min
+    tank.get_solution_temp_K()              # [299.547 ]  K
+    ```
+
+    Against `LiquidCSTR_Adiabatic` on the same duty, which gives 0.009361 and 299.554 K.
+
+    Notes
+    -----
+    Temperature and composition are solved simultaneously at each step, not iterated
+    against each other. The heat released by the instantaneous reactions is not known until
+    the composition is projected onto the equilibrium manifold, but it drives the
+    temperature, which moves the equilibrium constants, which moves the projection. Writing
+    both equations together leaves a single division.
+
+    That matters near thermal runaway. An iterative scheme stops converging exactly when
+    the heat released per degree approaches the heat capacity of the tank, which is the
+    case this class exists to capture.
+
+    Feed and draw are not reactions, and their enthalpy is kept out of the heat of
+    reaction. Mixing fresh feed into the tank is not a reaction even when the solver has to
+    move the composition onto the equilibrium manifold afterwards.
+
+    Energy closes to about 1e-13 relative on a closed batch, and an applied jacket duty
+    matches `Q / (m * cp)` exactly.
+
+    A heat capacity is required, loaded with `load_heat_capacity_kJ_kgK`.
+    """
 
     def __init__(self):
         self.info = {}
@@ -4675,6 +5668,52 @@ class LiquidCSTR_Adiabatic_Dynamic(_Stochiometry, Serializer, _LiquidEquilibrium
 
 
 class VaporLiquidEquilibrium_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium, _GasEquilibrium, _VaporLiquidEquilibrium, _StreamFunctions):
+    """
+    Brings a gas and a liquid into equilibrium with each other at a fixed temperature.
+
+    One ideal stage. A gas stream and a liquid stream go in, they exchange whatever the
+    vapour pressures say they should, and both come back at the temperature you asked for.
+    Chemical equilibrium within each phase is solved at the same time as the transfer
+    between them.
+
+    Unlike the contactor and column classes there is no height, no packing and no mass
+    transfer rate - the two phases simply reach equilibrium. That makes this the right
+    building block for a stage-by-stage calculation, and the wrong one if you need to know
+    how tall a column has to be.
+
+    **`react(GasStreamIn, LiquidStreamIn, temp_K, lr=0.75)`** returns
+    `(GasStream, LiquidStream)`, both at `temp_K`.
+
+    The transfer is set by the vapour pressures on the **liquid** stream, added with
+    `add_vapor_pressure_bara_raoult` for solvents and `add_vapor_pressure_bara_henry` for
+    dissolved gases.
+
+    Examples
+    --------
+    Scrubbing 5000 ppm of ammonia out of 100 kmol/h of flue gas with 2000 kg/h of water,
+    held at 303.15 K.
+
+    ```python
+    gas, liq = lab.VaporLiquidEquilibrium_Isothermal().react(
+        GasStreamIn=flue, LiquidStreamIn=water, temp_K=np.array([303.15]), lr=0.75)
+
+    gas.get_specie_molar_fraction(id="NH3")   # [0.00226321]  down from 0.005
+    liq.get_specie_mass_fraction(id="NH3")    # [0.00233011]
+    gas.get_gas_temp_K()                      # [303.15    ]  K, both phases
+    ```
+
+    One stage removes 55% of the ammonia. Ten stages in counter-current would take out 97%
+    - see `VaporLiquidEquilibrium_EquilibriumStages`.
+
+    Notes
+    -----
+    Henry coefficients follow the NIST convention, `H * p = c`, with the concentration unit
+    set by the `liq_unit` argument.
+
+    Both streams come back at `temp_K` whatever they went in at. The heat that implies is
+    not reported; use `VaporLiquidEquilibrium_Adiabatic` if you want the temperature the
+    two phases would actually reach.
+    """
 
     def __init__(self):
         self.firstscan = True
@@ -4828,6 +5867,43 @@ class VaporLiquidEquilibrium_Isothermal(_Stochiometry, Serializer, _LiquidEquili
 
 
 class VaporLiquidEquilibrium_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _GasEquilibrium, _VaporLiquidEquilibrium, _StreamFunctions):
+    """
+    Brings a gas and a liquid into equilibrium with each other, with no heat exchanged.
+
+    As `VaporLiquidEquilibrium_Isothermal`, except that you do not say what the temperature
+    is. The two phases come out at a common temperature found from the energy balance, so
+    a hot gas meeting cold water warms the water and cools itself, and any heat of
+    absorption or evaporation is accounted for on the way.
+
+    **`react(GasStreamIn, LiquidStreamIn, lr=0.75)`** returns `(GasStream, LiquidStream)`,
+    both at the same solved temperature.
+
+    Examples
+    --------
+    The same ammonia scrub, but with the gas entering at 313.15 K and the water at
+    293.15 K instead of both being pinned.
+
+    ```python
+    gas, liq = lab.VaporLiquidEquilibrium_Adiabatic().react(
+        GasStreamIn=flue, LiquidStreamIn=water, lr=0.75)
+
+    gas.get_gas_temp_K()                      # [295.921   ]  K
+    liq.get_solution_temp_K()                 # [295.921   ]  K, the same
+    gas.get_specie_molar_fraction(id="NH3")   # [0.00226177]
+    ```
+
+    The two phases meet at 295.9 K, much nearer the water than the gas, because 2000 kg/h
+    of water carries far more heat capacity than 100 kmol/h of flue gas.
+
+    Notes
+    -----
+    Heat capacities are required on both streams - `load_heat_capacity_kJ_kgK` on the
+    liquid and `load_heat_capacity_kJ_kmolK` on the gas - or the temperature cannot be
+    solved.
+
+    This is the class `VaporLiquidEquilibrium_EquilibriumStages` uses for each of its
+    stages.
+    """
 
     def __init__(self):
         self.firstscan = True
@@ -5025,6 +6101,62 @@ class VaporLiquidEquilibrium_Adiabatic(_Stochiometry, Serializer, _LiquidEquilib
 
 
 class VaporLiquidEquilibrium_EquilibriumStages(Serializer):
+    """
+    A counter-current cascade of ideal stages.
+
+    Gas enters at the bottom and liquid at the top, they meet on each stage, and the
+    cascade is swept up and down until the whole thing stops moving. Each stage is a
+    `VaporLiquidEquilibrium_Adiabatic`, so every stage finds its own temperature.
+
+    This is the quick way to size a separation in stages rather than in metres. For a real
+    column with packing, a height and a mass transfer rate, use
+    `Column_StructuredPacking_CounterCurrent` instead.
+
+    **`__init__(num_of_stages)`** then
+    **`react(GasStreamIn, LiquidStreamIn)`** returns `(GasStream, LiquidStream)` - the gas
+    leaving the top and the liquid leaving the bottom.
+
+    Examples
+    --------
+    Scrubbing 5000 ppm of ammonia from 100 kmol/h of flue gas with 2000 kg/h of water.
+
+    ```python
+    gas, liq = lab.VaporLiquidEquilibrium_EquilibriumStages(num_of_stages=5).react(
+        GasStreamIn=flue, LiquidStreamIn=water)
+
+    gas.get_specie_molar_fraction(id="NH3")   # [0.00050009]  90% removed
+    liq.get_specie_mass_fraction(id="NH3")    # [0.00384677]
+    ```
+
+    Adding stages to the same duty:
+
+    | stages | NH3 out | removal | liquid NH3 |
+    |---|---|---|---|
+    | 1 | 0.00226177 | 54.8% | 0.00232865 |
+    | 3 | 0.00092772 | 81.4% | 0.00348111 |
+    | 5 | 0.00050009 | 90.0% | 0.00384677 |
+    | 10 | 0.00015623 | 96.9% | 0.00414705 |
+
+    The liquid leaves richer as stages are added as well as the gas leaving leaner, which
+    is what counter-current buys you over a single stage.
+
+    Notes
+    -----
+    There is no `lr`. Each stage uses the default of the adiabatic stage beneath it.
+
+    Cost grows faster than the stage count - 10 stages took about 1 s against 0.3 s for 5
+    on the case above - because every sweep solves every stage.
+
+    The cascade keeps its internal streams between calls, so calling `react` again starts
+    from the previous answer rather than from scratch. On the five stage case above that
+    takes a repeat call from about 0.30 s to 0.025 s, which is worth a lot when sweeping a
+    parameter.
+
+    One consequence: the sweeps stop when nothing moves by more than 1%, so calling `react`
+    twice with identical inlets refines the same answer a little further rather than
+    repeating it. Expect the last digits to move between calls. Build a fresh object if you
+    need a run that does not depend on what came before.
+    """
 
     def __init__(self, num_of_stages):
         self.firstscan = True
@@ -5035,10 +6167,11 @@ class VaporLiquidEquilibrium_EquilibriumStages(Serializer):
 
     def react(self, GasStreamIn, LiquidStreamIn):
 
-        if self.firstscan or True:
+        if self.firstscan:
             for i in range(self.num_of_stages + 1):
                 self.GasStreams[i] = deepcopy(GasStreamIn)
                 self.LiquidStreams[i] = deepcopy(LiquidStreamIn)
+            self.firstscan = False
         else:
             self.GasStreams[0] = deepcopy(GasStreamIn)
             self.LiquidStreams[self.num_of_stages] = deepcopy(LiquidStreamIn)
@@ -5093,6 +6226,57 @@ def _logarithmic_mean(a, b):
 
 
 class LiquidHeatExchanger_CounterCurrent(Serializer):
+    """
+    A counter-current liquid heat exchanger, sized by area.
+
+    Two liquid streams exchange heat through a wall, flowing in opposite directions. No
+    mixing, no mass transfer, no reaction - heat only. Solved by effectiveness-NTU rather
+    than by marching along the length, so it is a single algebraic step.
+
+    **`__init__(area_m2)`**, then `load_heat_transfer_coefficient_kW_m2K`, then
+    **`react(LiquidStreamIn1, LiquidStreamIn2)`** returns `(LiquidStream, LiquidStream)`
+    in the same order.
+
+    After the call: `get_interface_area_m2`, `get_heat_transfer_coefficient_kW_m2K`,
+    `get_logarithmic_mean_temperature_difference_K`, and `self.NTU`.
+
+    Examples
+    --------
+    1000 kg/h of water at 353.15 K against 1000 kg/h at 293.15 K, U = 1 kW/m2K.
+
+    ```python
+    hx = lab.LiquidHeatExchanger_CounterCurrent(area_m2=np.array([10.0]))
+    hx.load_heat_transfer_coefficient_kW_m2K(function=lambda x: np.array([1.0]))
+    hot_out, cold_out = hx.react(LiquidStreamIn1=hot, LiquidStreamIn2=cold)
+
+    hot_out.get_solution_temp_K()    # [299.392]  K, in at 353.15
+    cold_out.get_solution_temp_K()   # [346.908]  K, in at 293.15
+    hx.NTU                           # [  8.61 ]
+    ```
+
+    | area | NTU | hot out | cold out | duty |
+    |---|---|---|---|---|
+    | 2 m2 | 1.72 | 315.2 K | 331.1 K | 44.1 kW |
+    | 10 m2 | 8.61 | 299.4 K | 346.9 K | 62.4 kW |
+
+    The streams cross: the cold one leaves hotter than the hot one does. Only
+    counter-current flow can do that, and it is the whole reason for the arrangement -
+    compare `LiquidHeatExchanger_CoCurrent`, which on the same duty stalls with both
+    streams at 323.15 K.
+
+    Notes
+    -----
+    Equal heat capacity rates on the two sides is a special case. The general
+    effectiveness formula goes to 0/0 there, so it switches to `NTU / (1 + NTU)` within
+    1e-6 of balanced. Worth knowing if you are reading the source and wondering about the
+    branch.
+
+    The heat transfer coefficient is whatever your function returns. Nothing here derives
+    it from the flows, so fouling, velocity and geometry are yours to put in.
+
+    No pressure drop and no phase change. A stream that would boil is simply heated past
+    its boiling point.
+    """
 
     def __init__(self, area_m2):
         super().__init__()
@@ -5156,6 +6340,34 @@ class LiquidHeatExchanger_CounterCurrent(Serializer):
 
 
 class LiquidHeatExchanger_CoCurrent(Serializer):
+    """
+    A co-current liquid heat exchanger, sized by area.
+
+    As `LiquidHeatExchanger_CounterCurrent` but with both streams flowing the same way.
+    Same arguments, same returns, different effectiveness.
+
+    **`__init__(area_m2)`**, then `load_heat_transfer_coefficient_kW_m2K`, then
+    **`react(LiquidStreamIn1, LiquidStreamIn2)`**.
+
+    Examples
+    --------
+    The same two water streams, 353.15 K against 293.15 K at 1000 kg/h each.
+
+    | area | NTU | hot out | cold out | duty |
+    |---|---|---|---|---|
+    | 2 m2 | 1.72 | 324.1 K | 322.2 K | 33.7 kW |
+    | 10 m2 | 8.61 | 323.15 K | 323.15 K | 34.8 kW |
+
+    Notes
+    -----
+    Co-current flow cannot take either stream past the mixed mean temperature, because the
+    driving force disappears when the two meet. At 10 m2 above both streams sit at
+    323.15 K and adding area changes nothing - the exchanger has done all it can.
+
+    Counter-current on the same 10 m2 moves 62.4 kW against 34.8 kW here, and gets the
+    cold stream to 346.9 K. Use co-current only where the arrangement is forced on you,
+    or where limiting the outlet temperature is the point.
+    """
 
     def __init__(self, area_m2):
         super().__init__()
@@ -5219,6 +6431,43 @@ class LiquidHeatExchanger_CoCurrent(Serializer):
 
 
 class GasCompressor_Isentropic(Serializer):
+    """
+    Compresses a gas with no heat removed and no losses.
+
+    The reversible adiabatic limit: all the shaft work goes into the gas, so it leaves
+    hotter. Together with `GasCompressor_Isothermal` this brackets what a real machine
+    does - a real compressor takes more work than the isothermal limit and leaves the gas
+    cooler than the isentropic one.
+
+    **`react(GasStreamIn, pressure_out_bara)`** returns a `GasStream`, then
+    **`get_compressor_power_kW()`** for the duty.
+
+    Examples
+    --------
+    100 kmol/h of nitrogen from 1 to 3 bara at 298.15 K.
+
+    ```python
+    comp = lab.GasCompressor_Isentropic()
+    out = comp.react(GasStreamIn=gas, pressure_out_bara=np.array([3.0]))
+
+    out.get_gas_temp_K()             # [408.085]  K, up from 298.15
+    comp.get_compressor_power_kW()   # [ 88.864]  kW
+    ```
+
+    The isothermal machine on the same duty needs 75.6 kW and leaves the gas at 298.15 K.
+    The 13 kW difference is the work that went into heating the nitrogen rather than
+    compressing it.
+
+    Notes
+    -----
+    There is no isentropic efficiency argument. This is the ideal machine; scale the power
+    yourself if you want a real one.
+
+    The ratio of specific heats comes from the heat capacity you loaded with
+    `load_heat_capacity_kJ_kmolK`, so a temperature dependent cp is honoured.
+
+    No condensation. A gas compressed past its dew point stays a gas.
+    """
 
     def __init__(self):
         super().__init__()
@@ -5247,6 +6496,38 @@ class GasCompressor_Isentropic(Serializer):
 
 
 class GasCompressor_Isothermal(Serializer):
+    """
+    Compresses a gas while holding its temperature, removing the heat of compression.
+
+    The reversible isothermal limit, and the least work any compressor can take between
+    two pressures. A perfectly intercooled machine approaches it; a real one sits between
+    this and `GasCompressor_Isentropic`.
+
+    **`react(GasStreamIn, pressure_out_bara)`** returns a `GasStream` at the inlet
+    temperature, then **`get_compressor_power_kW()`** for the duty.
+
+    Examples
+    --------
+    The same 100 kmol/h of nitrogen from 1 to 3 bara at 298.15 K.
+
+    ```python
+    comp = lab.GasCompressor_Isothermal()
+    out = comp.react(GasStreamIn=gas, pressure_out_bara=np.array([3.0]))
+
+    out.get_gas_temp_K()             # [298.15 ]  K, unchanged
+    comp.get_compressor_power_kW()   # [ 75.646]  kW
+    ```
+
+    Against 88.9 kW isentropic for the same compression - a 15% saving, which is why large
+    compressors are intercooled.
+
+    Notes
+    -----
+    The heat removed to hold the temperature is not reported, only the shaft power. It is
+    the same 13 kW the isentropic machine would have put into the gas.
+
+    No condensation, and no intercooler staging - this is the limit, not a machine.
+    """
 
     def __init__(self):
         super().__init__()
@@ -5367,6 +6648,57 @@ class _GasLiquidContactor_PFR:
 
 
 class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEquilibrium, _GasEquilibrium, _StreamFunctions, _GasLiquidContactor, _GasLiquidContactor_PFR):
+    """
+    Gas and liquid flowing past each other in opposite directions, exchanging mass and
+    heat along the way.
+
+    The general counter-current contactor, with the cross sectional area free to vary
+    along the length - a venturi, a rotating packed bed, anything that is not a plain
+    cylinder. For a straight column of structured packing use
+    `Column_StructuredPacking_CounterCurrent`, which is this class with the geometry
+    filled in.
+
+    Counter-current flow makes this a two point boundary value problem: the gas condition
+    is known at the bottom, the liquid at the top, and neither can be integrated from one
+    end without knowing the other. That is why it needs epochs rather than a single pass,
+    and why it is slower than the co-current version.
+
+    **`__init__(position_m, cross_sectional_area_m2, void_fraction_m3_m3)`** then
+    **`react(GasStreamIn, LiquidStreamIn, epochs, lr)`** returns
+    `(GasStream, LiquidStream)` - the gas leaving the top and the liquid leaving the
+    bottom.
+
+    Four things must be attached before it will run:
+
+    - `add_mass_transfer_kmol_m3s` - once per component that crosses the interface, with
+      its rate and optionally its heat of absorption.
+    - `add_heat_transfer_kW_m3` - sensible heat between the two phases.
+    - `add_liquid_holdup_m3_m3` - what fraction of the void is liquid.
+    - `add_pressure_drop_Pa_m` - zero is acceptable if you do not care.
+
+    After the call, `self.GasStream` and `self.LiquidStream` hold the profiles along the
+    length, which is usually more interesting than the outlet alone.
+
+    Examples
+    --------
+    See the worked absorber in the main README: 25000 ppm of ammonia scrubbed from up to
+    5000 Nm3/h of air with 5000 kg/h of acidified water, over 20 gas flows at once.
+
+    Notes
+    -----
+    `epochs` is a fixed iteration count, not a tolerance. Too few and you get a plausible
+    but under-converged answer with no warning: on the README absorber, 200 epochs gives
+    96.65% capture at the highest gas flow and 2000 epochs gives 98.00%. The only way to
+    know you have enough is to raise it until the answer stops moving.
+
+    `GasLiquidContactor_PFR_CounterCurrent_Newton` avoids that. It solves every height
+    simultaneously instead of passing information one height per epoch, reaching the
+    2000 epoch answer in about the time this class takes for 200.
+
+    Information travels one height per epoch here, so the epochs you need grow with
+    `num_of_heights`. Doubling the resolution roughly doubles the work per epoch and the
+    epochs required.
+    """
 
     def __init__(self, position_m, cross_sectional_area_m2, void_fraction_m3_m3):
         self.info = {}
@@ -5722,6 +7054,48 @@ class GasLiquidContactor_PFR_CounterCurrent(_Stochiometry, Serializer, _LiquidEq
 
 
 class GasLiquidContactor_PFR_CounterCurrent_Newton(GasLiquidContactor_PFR_CounterCurrent):
+    """
+    `GasLiquidContactor_PFR_CounterCurrent` solved all at once instead of by sweeping.
+
+    Same geometry, same attachments, same answer - a different solver. The plain class
+    updates each height from its neighbours, so information crawls along the column one
+    height per epoch and a hundred heights need hundreds of epochs. This one treats every
+    height as unknown at the same time and solves the whole boundary value problem with
+    Newton's method, so the column converges in a handful of iterations whatever its
+    resolution.
+
+    **`react(GasStreamIn, LiquidStreamIn, epochs=100, lr=0.75, tol=10**(-6))`** returns
+    `(GasStream, LiquidStream)`.
+
+    - `epochs` is now a ceiling rather than a count - it stops at `tol` and warns if it
+      runs out first.
+    - `tol` - convergence tolerance on the residual.
+
+    Examples
+    --------
+    The README absorber, 100 heights and 20 gas flows:
+
+    | solver | time | capture at the highest flow |
+    |---|---|---|
+    | plain, 200 epochs | 2.4 s | 96.65% |
+    | plain, 2000 epochs | 19.7 s | 98.00% |
+    | Newton | 2.2 s | 98.00% |
+
+    The converged answer at roughly the cost of the under-converged one.
+
+    Notes
+    -----
+    Prefer this class unless you have a reason not to. The advantage grows with
+    `num_of_heights`, because the sweeping solver needs more epochs as the column is cut
+    finer while this one does not.
+
+    Unlike the plain class it tells you when it has not converged, rather than silently
+    returning whatever it had reached.
+
+    The Jacobian is built by perturbation, so no derivatives are needed from you - the
+    mass and heat transfer functions you attach can be as awkward as the correlation
+    requires.
+    """
 
     # Same model as <GasLiquidContactor_PFR_CounterCurrent>, but all heights are solved simultaneously with
     # Newton's Method instead of passing information from one height to the next.
@@ -6122,6 +7496,39 @@ class GasLiquidContactor_PFR_CounterCurrent_Newton(GasLiquidContactor_PFR_Counte
 
 
 class Column_StructuredPacking_CounterCurrent_Newton(GasLiquidContactor_PFR_CounterCurrent_Newton):
+    """
+    A straight column of structured packing, counter-current, solved all at once.
+
+    `Column_StructuredPacking_CounterCurrent` with the Newton solver of
+    `GasLiquidContactor_PFR_CounterCurrent_Newton` underneath. The one to reach for when
+    modelling a real absorber or stripper.
+
+    **`__init__(height_m, num_of_heights, cross_sectional_area_m2, void_fraction_m3_m3,
+    packing_area_m2_m3, corrugation_angle_degree)`** then
+    **`react(GasStreamIn, LiquidStreamIn, epochs=100, lr=0.75, tol=10**(-6))`**.
+
+    `num_of_heights` is how finely the column is cut. With this solver the cost of a finer
+    column is close to linear, where the sweeping version needed more epochs as well as
+    more work per epoch.
+
+    Examples
+    --------
+    ```python
+    absorber = lab.Column_StructuredPacking_CounterCurrent_Newton(
+        height_m=5.6, num_of_heights=100, cross_sectional_area_m2=0.5,
+        void_fraction_m3_m3=0.98, packing_area_m2_m3=350, corrugation_angle_degree=60)
+    ```
+
+    Then attach hydrodynamics, heat transfer and mass transfer as in the README absorber,
+    and call `react`. On that case it captures 98.00% of the ammonia at the highest gas
+    flow, in 2.2 s across 20 flows at once.
+
+    Notes
+    -----
+    `packing_area_m2_m3` and `corrugation_angle_degree` are available to your own transfer
+    correlations through `get_packing_area_m2_m3` and `get_corrugation_angle_degree`. The
+    class does not assume a correlation of its own.
+    """
 
     def __init__(self, height_m, num_of_heights, cross_sectional_area_m2, void_fraction_m3_m3, packing_area_m2_m3, corrugation_angle_degree):
         super().__init__(position_m=np.linspace(0, height_m, num_of_heights),
@@ -6142,6 +7549,36 @@ class Column_StructuredPacking_CounterCurrent_Newton(GasLiquidContactor_PFR_Coun
 
 
 class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilibrium, _GasEquilibrium, _StreamFunctions, _GasLiquidContactor, _GasLiquidContactor_PFR):
+    """
+    Gas and liquid flowing the same way, exchanging mass and heat along the length.
+
+    The co-current counterpart of `GasLiquidContactor_PFR_CounterCurrent`, with the cross
+    sectional area free to vary. Both phases enter at the same end, so their conditions
+    are known at the same place and the whole thing integrates forward in one pass. No
+    epochs, no boundary value problem, and much quicker than counter-current.
+
+    The cost is separation. Both phases approach the same equilibrium as they travel
+    together, so the best a co-current contactor can do is one equilibrium stage, where a
+    counter-current one of the same length can do far better. Use it where that is the
+    real arrangement - a quench, a venturi scrubber, a spray in a duct - not as a cheap
+    approximation of a column.
+
+    **`__init__(position_m, cross_sectional_area_m2, void_fraction_m3_m3)`** then
+    **`react(GasStreamIn, LiquidStreamIn, step_size_m, lr)`** returns
+    `(GasStream, LiquidStream)`.
+
+    The same four attachments are required as for the counter-current class:
+    `add_mass_transfer_kmol_m3s`, `add_heat_transfer_kW_m3`, `add_liquid_holdup_m3_m3`
+    and `add_pressure_drop_Pa_m`.
+
+    Notes
+    -----
+    `step_size_m` is the largest marching step; smaller ones are taken where something is
+    moving quickly. There is no epoch count because nothing is being iterated.
+
+    Profiles along the length are in `self.GasStream` and `self.LiquidStream` after the
+    call.
+    """
 
     def __init__(self, position_m, cross_sectional_area_m2, void_fraction_m3_m3):
 
@@ -6496,6 +7933,39 @@ class GasLiquidContactor_PFR_CoCurrent(_Stochiometry, Serializer, _LiquidEquilib
 
 
 class Column_StructuredPacking_CounterCurrent(GasLiquidContactor_PFR_CounterCurrent):
+    """
+    A straight column of structured packing, counter-current.
+
+    `GasLiquidContactor_PFR_CounterCurrent` with the geometry of a real column instead of
+    an arbitrary profile: a height, a constant cross section, and the packing description
+    your transfer correlations need.
+
+    **`__init__(height_m, num_of_heights, cross_sectional_area_m2, void_fraction_m3_m3,
+    packing_area_m2_m3, corrugation_angle_degree)`** then
+    **`react(GasStreamIn, LiquidStreamIn, epochs, lr)`**.
+
+    Examples
+    --------
+    ```python
+    absorber = lab.Column_StructuredPacking_CounterCurrent(
+        height_m=5.6, num_of_heights=100, cross_sectional_area_m2=0.5,
+        void_fraction_m3_m3=0.98, packing_area_m2_m3=350, corrugation_angle_degree=60)
+    ```
+
+    The worked absorber in the main README builds on exactly this.
+
+    Notes
+    -----
+    `epochs` is a count, not a tolerance, and an under-converged column looks like a
+    converged one. On the README absorber 200 epochs gives 96.65% capture at the highest
+    gas flow against 98.00% at 2000 - a difference large enough to change a design
+    decision, with nothing to tell you which you are looking at.
+
+    `Column_StructuredPacking_CounterCurrent_Newton` takes the same arguments, reaches the
+    2000 epoch answer in about the time this takes for 200, and says so when it has not
+    converged. There is little reason to prefer this class except to reproduce an older
+    result.
+    """
 
     def __init__(self, height_m, num_of_heights, cross_sectional_area_m2, void_fraction_m3_m3, packing_area_m2_m3, corrugation_angle_degree):
         super().__init__(position_m=np.linspace(0, height_m, num_of_heights),
@@ -6517,6 +7987,26 @@ class Column_StructuredPacking_CounterCurrent(GasLiquidContactor_PFR_CounterCurr
 
 
 class Column_StructuredPacking_CoCurrent(GasLiquidContactor_PFR_CoCurrent):
+    """
+    A straight column of structured packing, co-current.
+
+    `GasLiquidContactor_PFR_CoCurrent` with column geometry. Both phases enter at the same
+    end, so it integrates forward in one pass and needs no epochs.
+
+    **`__init__(height_m, cross_sectional_area_m2, void_fraction_m3_m3,
+    packing_area_m2_m3, corrugation_angle_degree)`** then
+    **`react(GasStreamIn, LiquidStreamIn, step_size_m, lr)`**.
+
+    There is no `num_of_heights` here, unlike the counter-current columns. The resolution
+    follows from `step_size_m` instead, because the solution is marched rather than solved
+    on a fixed grid.
+
+    Notes
+    -----
+    A co-current column cannot out-perform one equilibrium stage however tall it is, since
+    the two phases travel together and approach the same equilibrium. If you are modelling
+    a column to get separation, you want the counter-current class.
+    """
 
     def __init__(self, height_m, cross_sectional_area_m2, void_fraction_m3_m3, packing_area_m2_m3, corrugation_angle_degree):
         super().__init__(position_m=np.array([0, height_m]),

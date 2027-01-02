@@ -36,8 +36,6 @@
 
 ## Plug Flow Reactors
 
-::: testlablib.testlablib.main.GasPFR_Isothermal_Isobaric
-::: testlablib.testlablib.main.GasPFR_Adiabatic_Isobaric
 ::: testlablib.testlablib.main.LiquidPFR_Isothermal
 ::: testlablib.testlablib.main.LiquidPFR_Adiabatic
 

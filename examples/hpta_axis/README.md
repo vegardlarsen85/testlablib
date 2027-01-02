@@ -130,7 +130,13 @@ The time $t$ is the local hour. It averages to 1 over 24 h, so it shapes the day
 
 ## Running It
 
-From the repository root:
+Install the library first, from the repository root:
+
+```
+pip install -e .
+```
+
+Then, from anywhere:
 
 ```
 python examples/hpta_axis/hpta_axis.py
