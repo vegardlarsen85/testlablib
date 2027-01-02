@@ -5,6 +5,26 @@ from copy import deepcopy
 import pickle
 
 
+_MAX_EPOCHS = 1000
+
+
+def _max_epochs(obj):
+    # Per-instance override: set <obj>.max_epochs = 5000 on any solver that needs longer.
+    return getattr(obj, "max_epochs", _MAX_EPOCHS)
+
+
+def _warn_if_not_converged(obj, epoch, sample_converged, name):
+
+    # Hitting the epoch limit used to be silent, and in seven of the twelve iteration loops
+    # there was no limit at all. Both are bad in the same way: the first lets a result that
+    # never converged travel downstream looking like one that did, the second just hangs.
+    if epoch > _max_epochs(obj):
+        samples = np.where(np.asarray(sample_converged) < 1)[0].tolist()
+        if len(samples) > 0:
+            warnings.warn(name + " did not converge for sample(s) " + str(samples) + " after "
+                          + str(_max_epochs(obj)) + " epochs. Increase <max_epochs>.")
+
+
 class Serializer:
 
     def save(self, instance, filename):
@@ -1491,6 +1511,107 @@ class _Gas(Serializer):
 
 
 class GasStream(_Gas):
+    """
+    A flowing gas stream: composition, temperature, pressure and molar flow.
+
+    This is the gas counterpart of :class:`LiquidStream`, and the object that every gas
+    unit operation takes in and hands back. It carries no volume and no residence time of
+    its own - it is a snapshot of a stream at one point in a flowsheet.
+
+    Subclass it when you want a reusable feed definition. The species, the property
+    functions and the composition are then set once in ``__init__``, and the subclass can
+    take whatever arguments suit the application (flow in Nm3/h, humidity in %, a
+    concentration in ppm) rather than molar fractions. See ``Air`` in the README.
+
+    Construction
+    ------------
+    The calls below are order sensitive. Species must exist before a fraction can be set,
+    and temperature and pressure must be set before any property is read.
+
+    1. ``add_specie`` once per component.
+    2. ``load_heat_capacity_kJ_kmolK`` if any unit operation needs an energy balance.
+       Not needed for isothermal work.
+    3. ``set_specie_molar_fraction`` once per component, then ``normalize_molar_fractions``.
+    4. ``set_gas_temp_K``, ``set_gas_pressure_bara``, ``set_gas_flow_kmol_h``.
+
+    Attributes
+    ----------
+    flow_kmol_h : numpy.ndarray
+        Total molar flow of the stream, one value per sample. ``None`` until set.
+
+    Methods
+    -------
+    Flow
+        ``set_gas_flow_kmol_h``, ``get_gas_flow_kmol_h``, ``get_gas_flow_kg_h``,
+        ``get_specie_flow_kmol_h``, ``get_specie_flow_kg_h``
+    State
+        ``set_gas_temp_K``, ``set_gas_pressure_bara``, ``get_gas_molarity_kmol_m3``,
+        ``get_gas_density_kg_m3``
+    Composition
+        ``set_specie_molar_fraction``, ``normalize_molar_fractions``,
+        ``get_specie_pressure_bara``, ``get_specie_ppm_dry``, ``get_specie_pct_vol_dry``
+
+    Examples
+    --------
+    A flue gas at two different CO2 loadings, solved as two samples in one object.
+
+    >>> import numpy as np
+    >>> from testlablib import testlablib as lab
+    >>> gas = lab.GasStream()
+    >>> gas.add_specie(id="CO2", molar_mass_kg_kmol=44, charge=0)
+    >>> gas.add_specie(id="N2", molar_mass_kg_kmol=28, charge=0)
+    >>> gas.add_specie(id="H2O", molar_mass_kg_kmol=18, charge=0)
+    >>> gas.set_specie_molar_fraction(id="CO2", value=np.array([0.04, 0.08]))
+    >>> gas.set_specie_molar_fraction(id="N2", value=np.array([0.90, 0.86]))
+    >>> gas.set_specie_molar_fraction(id="H2O", value=np.array([0.06, 0.06]))
+    >>> gas.normalize_molar_fractions()
+    array([1., 1.])
+    >>> gas.set_gas_temp_K(value=np.array([400.0, 400.0]))
+    >>> gas.set_gas_pressure_bara(value=np.array([1.013, 1.013]))
+    >>> gas.set_gas_flow_kmol_h(value=np.array([100.0, 100.0]))
+
+    Ideal gas molarity and the resulting density:
+
+    >>> np.round(gas.get_gas_molarity_kmol_m3(), 4)
+    array([0.0305, 0.0305])
+    >>> np.round(gas.get_gas_density_kg_m3(), 4)
+    array([0.8541, 0.8736])
+
+    Both samples carry 100 kmol/h, but not the same mass:
+
+    >>> np.round(gas.get_gas_flow_kg_h(), 2)
+    array([2804., 2868.])
+    >>> np.round(gas.get_specie_flow_kg_h(id="CO2"), 2)
+    array([176., 352.])
+
+    Analyser units, reported on a dry basis as an instrument would:
+
+    >>> np.round(gas.get_specie_ppm_dry(id="CO2", water_id="H2O"), 0)
+    array([42553., 85106.])
+    >>> np.round(gas.get_specie_pressure_bara(id="CO2"), 5)
+    array([0.04052, 0.08104])
+
+    Notes
+    -----
+    Every value is a numpy array whose length is the number of samples, and that length
+    must be the same for every species and every state variable on the stream. A whole
+    set of operating cases is therefore solved in one pass instead of in a loop, which is
+    where the speed of the library comes from. A single case is simply an array of length
+    one - never a bare float.
+
+    Molarity follows the ideal gas law, ``c = p / (R T)`` with ``R = 0.08314
+    bar.m3/kmol.K``. There is no compressibility factor, so results drift from reality at
+    high pressure.
+
+    ``normalize_molar_fractions`` must be called after the fractions are set. Nothing
+    checks that they sum to one, and a stream that does not sum to one will produce
+    quietly wrong answers rather than an error.
+
+    It returns the sum of the fractions as they were *before* normalising, which makes it
+    a free check on your own composition: anything other than one means the stream you
+    described was not the stream you meant. Above it returns exactly one, so the three
+    fractions were already consistent.
+    """
 
     def __init__(self):
         super().__init__()
@@ -1618,10 +1739,12 @@ class GasEquilibrium_Isothermal_Isobaric(_Stochiometry, Serializer, _GasEquilibr
             sample_converged = np.min(specie_converged, axis=1)
             converged = np.min(sample_converged, axis=0)
             converged = bool(converged) and (epoch > 0)
-            converged = converged or (epoch > 1000)
             iterations = iterations + (1 - sample_converged)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "GasEquilibrium_Isothermal_Isobaric")
         # Mass Flow is constant, while the number of moles may change
         self.GasStreamOut.flow_kmol_h = self.GasStreamIn.get_gas_flow_kg_h() / self.GasStreamOut.get_gas_flow_kg_h() * self.GasStreamOut.flow_kmol_h
 
@@ -1753,8 +1876,11 @@ class GasEquilibrium_Adiabatic_Isobaric(_Stochiometry, Serializer, _GasEquilibri
             converged = np.min(sample_converged, axis=0)
             converged = bool(converged) and (epoch > 0)
             iterations = iterations + (1 - sample_converged)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "GasEquilibrium_Adiabatic_Isobaric")
         #print("Epochs: \t" + str(epoch))
         # Mass Flow is constant, while the number of moles may change
         self.GasStreamOut.flow_kmol_h = self.GasStreamIn.get_gas_flow_kg_h() / self.GasStreamOut.get_gas_flow_kg_h() * self.GasStreamOut.flow_kmol_h
@@ -2763,10 +2889,12 @@ class LiquidEquilibrium_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium
             sample_converged = np.min(specie_converged, axis=1)
             converged = np.min(sample_converged, axis=0)
             converged = bool(converged) and (epoch > 0)
-            converged = converged or (epoch > 1000)
             iterations = iterations + (1 - sample_converged)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "LiquidEquilibrium_Isothermal")
         self.firstscan = False
         return self.LiquidStreamOut
 
@@ -2899,8 +3027,11 @@ class LiquidEquilibrium_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium)
             converged = np.min(sample_converged, axis=0)
             converged = bool(converged) and (epoch > 0)
             iterations = iterations + (1 - sample_converged)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "LiquidEquilibrium_Adiabatic")
         #print("Epochs: \t" + str(epoch))
         self.firstscan = False
         return self.LiquidStreamOut
@@ -3144,8 +3275,11 @@ class LiquidEquilibrium_QPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _
             sample_converged = sample_converged * (np.abs(dT_newton) < 10 ** (-2))
             converged = np.min(sample_converged, axis=0)
             converged = bool(converged) and (epoch > 0)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "LiquidEquilibrium_QPFlash")
         #print(epoch)
         return GasStreamOut, LiquidStreamOut
 
@@ -3403,9 +3537,12 @@ class LiquidEquilibrium_TPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _
             sample_converged = np.min(specie_converged, axis=1)
             converged = np.min(sample_converged, axis=0)
             converged = bool(converged) and (epoch > 0)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "LiquidEquilibrium_TPFlash")
         return GasStreamOut, LiquidStreamOut
 
     def get_heat_kW(self):
@@ -3508,10 +3645,12 @@ class LiquidCSTR_Isothermal(_Stochiometry, Serializer, _LiquidEquilibrium, _Liqu
                 sample_converged = np.min(specie_converged, axis=1)
                 converged = np.min(sample_converged, axis=0)
                 converged = bool(converged) and (epoch > 0)
-                converged = converged or (epoch > 500)
                 iterations = iterations + (1 - sample_converged)
+                converged = bool(converged) or (epoch > _max_epochs(self))
                 epoch = epoch + 1
 
+
+            _warn_if_not_converged(self, epoch, sample_converged, "LiquidCSTR_Isothermal")
             #print(epoch)
 
 
@@ -3670,8 +3809,11 @@ class LiquidCSTR_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _Liqui
                 converged = np.min(sample_converged, axis=0)
                 converged = bool(converged) and (epoch > 0)
                 iterations = iterations + (1 - sample_converged)
+                converged = bool(converged) or (epoch > _max_epochs(self))
                 epoch = epoch + 1
 
+
+            _warn_if_not_converged(self, epoch, sample_converged, "LiquidCSTR_Adiabatic")
         self.firstscan = False
         return self.LiquidStreamOut
 
@@ -3953,8 +4095,11 @@ class LiquidCSTR_QPFlash(_Stochiometry, Serializer, _LiquidEquilibrium, _LiquidC
             sample_converged = sample_converged * (np.abs(dT_newton) < 10 ** (-2))
             converged = np.min(sample_converged, axis=0)
             converged = bool(converged) and (epoch > 0)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "LiquidCSTR_QPFlash")
         return GasStreamOut, LiquidStreamOut
 
 
@@ -4211,6 +4356,9 @@ class LiquidPFR_Adiabatic(_Stochiometry, Serializer, _LiquidEquilibrium, _Stream
         return self.LiquidStreamOut
 
 
+# ---------------------------------------------------------------------------------------
+
+
 class LiquidCSTR_Isothermal_Dynamic(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
 
     def __init__(self):
@@ -4315,6 +4463,195 @@ class LiquidCSTR_Isothermal_Dynamic(_Stochiometry, Serializer, _LiquidEquilibriu
             w = w + dw * tau
             self.LiquidBulk.__mass_fractions_vec2dic__(np.maximum(w, 10 ** (-18)))
 
+
+            # Append to Profile
+            self.LP.temp_K = np.vstack((self.LP.temp_K, self.LiquidBulk.temp_K))
+            self.LP.quantum_kg = np.vstack((self.LP.quantum_kg, self.LiquidBulk.quantum_kg))
+            for id in self.LiquidBulk.specie.keys():
+                self.LP.specie[id]["Mass Fraction"] = np.vstack((self.LP.specie[id]["Mass Fraction"], self.LiquidBulk.specie[id]["Mass Fraction"]))
+            for id in self.LiquidBulk.info.keys():
+                self.LP.info[id] = np.vstack((self.LP.info[id], self.LiquidBulk.info[id]))
+            self.LP.duration_s.append(self.t)
+
+        # From List to Numpy Array
+        self.LP.duration_s = np.array(self.LP.duration_s)
+
+        # Return Result
+        self.LiquidBulkEnd = self.__get_slice_from_LiquidProfile__(LiquidStreamProfile=self.LiquidBulk, height_index=0, LiquidStreamOut=self.LiquidBulk)
+        self.LiquidBulk = deepcopy(self.LP)
+        del self.LP
+
+        LiquidStreamOut = LiquidBulk_to_LiquidStream(LiquidBulkIn=self.LiquidBulkEnd, flow_kg_h=flow_out_kg_h)
+
+        return self.LiquidBulkEnd, LiquidStreamOut
+
+
+class LiquidCSTR_Adiabatic_Dynamic(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
+
+    def __init__(self):
+        self.info = {}
+        self.firstscan = True
+        self.equilibrium_liquid_inlet = LiquidEquilibrium_Adiabatic()
+        self.equilibrium_liquid_outlet = LiquidEquilibrium_Adiabatic()
+
+    def react(self, LiquidBulkInit, LiquidStreamIn, flow_out_kg_h, heat_kW, step_size_tot_s, step_size_s, lr=0.25):
+
+        # Step Size of Integrator
+        self.duration_s = np.array([0, step_size_tot_s])
+        self.step_size_s = step_size_s
+        self.heat_kW = heat_kW
+
+        # Only Strictly Positive Mass Fractions Allowed
+        for id in LiquidBulkInit.specie.keys():
+            LiquidBulkInit.specie[id]["Mass Fraction"] = np.maximum(LiquidBulkInit.specie[id]["Mass Fraction"], 10 ** (-18))
+        LiquidBulkInit.normalize_mass_fractions()
+
+        # Process Liquid Inlet Stream. Adiabatic, not Isothermal: if the Instantaneous
+        # Reactions start out of Equilibrium they release their Heat immediately.
+        self.LiquidBulkInit = self.equilibrium_liquid_inlet.react(LiquidBulkInit, lr=lr)
+
+        if self.firstscan:
+            self.M_liq = np.zeros(shape=(LiquidBulkInit.num_of_species,))
+            for i, id in enumerate(LiquidBulkInit.specie.keys()):
+                self.M_liq[i] = LiquidBulkInit.get_specie_molar_mass_kg_kmol(id)
+
+            # Matrix of Reaction Stochiometry: Used to Calculate Sensitivity Matrices
+            self.matrix_liq = self.__get_the_matrix__(LiquidStreamIn=LiquidBulkInit, liq_rxn_insta=True)
+
+            # Matrix of Reaction Stochiometry: Used to Calculate Heat of Reactions
+            self.matrix_liq_heat = self.__get_the_matrix__(LiquidStreamIn=LiquidBulkInit,
+                                                           liq_rxn_insta=True,
+                                                           liq_rxn_reversible=True)
+            self.firstscan = False
+
+        # Initiate as Inlet
+        self.LiquidBulk = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=self.LiquidBulkInit, num_of_heights=1)
+        self.LP = deepcopy(self.LiquidBulk)
+        self.t = 0
+        self.LP.duration_s = [self.t]
+
+        self.LiquidStreamIn = self.__broadcast_to_LiquidProfile__(LiquidStreamIn=LiquidStreamIn, num_of_heights=1)
+
+        while self.t < self.duration_s[-1]:
+
+            m_liq_tot = self.LiquidBulk.get_solution_quantum_kg()
+            w_liq = self.LiquidBulk.__mass_fractions_dic2vec__()
+            m_liq = w_liq * m_liq_tot[:, :, None]
+            cp_liq = self.LiquidBulk.get_solution_heat_capacity_kJ_kgK()
+            T_liq = self.LiquidBulk.get_solution_temp_K()
+            rho = self.LiquidBulk.get_solution_density_kg_m3()
+
+            # Exothermic Heat [kJ/kmol rxn] of the following reactions
+            # - Liquid Insta Reactions
+            # - Liquid Reversible Reactions
+            h = np.zeros(shape=(self.LiquidBulk.temp_K.shape[0], self.LiquidBulk.temp_K.shape[1], self.LiquidBulk.num_of_rxn_insta + self.LiquidBulk.num_of_rxn_reversible), dtype=np.float64)
+            for rxn_i, rxn_id in enumerate(self.LiquidBulk.rxn_insta.keys()):
+                h[:, :, rxn_i] = self.LiquidBulk.get_rxn_insta_exothermic_heat_kJ_kmol(rxn_id)
+            for rxn_i, rxn_id in enumerate(self.LiquidBulk.rxn_reversible.keys()):
+                h[:, :, rxn_i + self.LiquidBulk.num_of_rxn_insta] = self.LiquidBulk.get_rxn_reversible_exothermic_heat_kJ_kmol(rxn_id)
+
+            # Heat of Reaction per unit Change in Specie Mass [kJ/kg]
+            hR = np.einsum("zsr,rm->zsm", h, self.matrix_liq_heat["R+"])
+
+            # Calculate Rate-Reactions in Liquid Phase
+            # [r] = [kmol/m3.s]
+            r_liq = self.LiquidBulk.get_rxn_reversible_rate_kmol_m3s_as_specie_vector()
+
+            # Differential Equations (dm/dt), split so that the Flow Terms can be kept out
+            # of the Heat of Reaction further down. Feed and Draw are not Reactions.
+            dm_rate__dt = (m_liq_tot[:, :, None] / rho[:, :, None]) * self.M_liq[None, None, :] * r_liq
+            dm_flow__dt = (self.LiquidStreamIn.get_solution_flow_kg_h()[:, :, None] / 3600) * self.LiquidStreamIn.__mass_fractions_dic2vec__() - w_liq * (flow_out_kg_h[None, :, None] / 3600)
+            dm_liq__dt = dm_rate__dt + dm_flow__dt
+
+            # Sensitivity in Liquid Phase (dmdB, dmdT)
+            m_liq_broadcast = np.broadcast_to(array=m_liq[:, :, :, None], shape=(m_liq.shape[0], m_liq.shape[1], m_liq.shape[2], m_liq.shape[2]))
+            dw_liq__dm_liq = - np.einsum("zsmn,zs->zsmn", m_liq_broadcast, 1 / m_liq_tot ** 2) + np.einsum("vw,zs->zsvw", np.eye(N=self.LiquidBulk.num_of_species), 1 / m_liq_tot)
+            df1__dw_liq = self.__get_LiquidEquilibrium_dfdw_rxn_insta_loq__(self.LiquidBulk)
+            df1__dm_liq = np.einsum("zsfw,zswv->zsfv", df1__dw_liq, dw_liq__dm_liq)
+            df2__dm_liq = np.broadcast_to(array=self.matrix_liq["A"][None, None, :, :], shape=(self.LiquidBulk.temp_K.shape[0], self.LiquidBulk.temp_K.shape[1], self.matrix_liq["A"].shape[0], self.matrix_liq["A"].shape[1])).copy()
+            df__dm_liq = np.concatenate((df1__dm_liq, df2__dm_liq), axis=2)
+            H = np.linalg.inv(df__dm_liq)
+            dm_liq__dB = H[:, :, :, self.LiquidBulk.num_of_rxn_insta::]
+
+            # How far the Equilibrium Manifold itself moves when the Temperature moves
+            Kw = self.__get_LiquidEquilibrium_Kw__(self.LiquidBulk)
+            dKwdT = self.__get_LiquidEquilibrium_dKwdT__(self.LiquidBulk, Kw)
+            Hr = H[:, :, :, :self.LiquidBulk.num_of_rxn_insta:]
+            dm_liq__dT = - np.einsum("zscr,zsr->zsc", Hr, (1 / Kw) * dKwdT)
+
+            # Change in "B-Vector" for Liquid Phase
+            dB__dt = np.einsum("bw,zsw->zsb", self.matrix_liq["A"], dm_liq__dt)
+
+            # Composition change projected onto the Equilibrium Manifold at constant Temperature
+            dm_liq_at_T__dt = np.einsum("zswb,zsb->zsw", dm_liq__dB, dB__dt)
+
+            # ------------------------------------------------------------------------------
+            # Temperature and Composition are SIMULTANEOUS, not iterated.
+            #
+            # The Heat released by the Instantaneous Reactions is not known until the
+            # projection is done, but it drives dT/dt, which shifts the Equilibrium Constants,
+            # which moves the projection. Writing the two equations together,
+            #
+            #   dm/dt = dm_at_T/dt + (dm/dT) dT/dt
+            #   m cp dT/dt = m_in cp_in (T_in - T) + Q + hR (dm/dt - dm_flow/dt)
+            #
+            # and eliminating dm/dt leaves a single division. The old approach of looping the
+            # two until they stop moving converges to the same answer when it converges at all,
+            # but it costs ten evaluations per step and it silently stops converging once
+            # hR (dm/dT) approaches m cp - which is precisely the onset of thermal runaway,
+            # the case this class exists to capture.
+            # ------------------------------------------------------------------------------
+            q_feed = (self.LiquidStreamIn.get_solution_flow_kg_h() / 3600) * self.LiquidStreamIn.get_solution_heat_capacity_kJ_kgK() * (self.LiquidStreamIn.get_solution_temp_K() - T_liq)
+            q_rxn = np.einsum("zsm,zsm->zs", hR, dm_liq_at_T__dt - dm_flow__dt)
+            denominator = cp_liq * m_liq_tot - np.einsum("zsm,zsm->zs", hR, dm_liq__dT)
+            dT_liq__dt = (q_feed + self.heat_kW[None, :] + q_rxn) / denominator
+
+            # Change in Mass wrt Time after the Equilibrium Constraints are taken into Consideration
+            dm_liq__dt = dm_liq_at_T__dt + np.einsum("zsm,zs->zsm", dm_liq__dT, dT_liq__dt)
+            dm_liq_tot__dt = np.sum(dm_liq__dt, axis=2, keepdims=False)
+
+            # Calculate Step Size
+            with np.errstate(divide='ignore', invalid='ignore'):
+                dt_max_01 = 0.1 * np.min(np.nan_to_num(m_liq / np.abs(dm_liq__dt), nan=np.inf, posinf=np.inf, neginf=np.inf))
+            with np.errstate(divide='ignore', invalid='ignore'):
+                dt_max_02 = np.min(np.nan_to_num(5 / np.abs(dT_liq__dt), nan=np.inf, posinf=np.inf, neginf=np.inf))
+            dt_max_03 = self.duration_s[-1] - self.t
+            dt = np.min(a=[dt_max_01, dt_max_02, dt_max_03, self.step_size_s])
+
+            # Integrate
+            dm_liq = dm_liq__dt * dt
+            dT_liq = dT_liq__dt * dt
+            dm_liq_tot = np.sum(dm_liq, axis=2, keepdims=False)
+            w_liq_new = (m_liq + dm_liq) / (m_liq_tot + dm_liq_tot)[:, :, None]
+
+            self.LiquidBulk.temp_K = self.LiquidBulk.temp_K + dT_liq
+            self.LiquidBulk.quantum_kg = self.LiquidBulk.quantum_kg + dm_liq_tot
+            self.LiquidBulk.__mass_fractions_vec2dic__(w=w_liq_new)
+
+            self.t = self.t + dt
+
+            # Perform One Single Equilibrium Step for the sake of Numerical Stability........
+            w = self.LiquidBulk.__mass_fractions_dic2vec__()
+            Kw = self.__get_LiquidEquilibrium_Kw__(self.LiquidBulk)
+            f = self.__get_LiquidEquilibrium_f_rxn_insta_log__(self.LiquidBulk, Kw)
+            dfdw = self.__get_LiquidEquilibrium_dfdw_rxn_insta_loq__(self.LiquidBulk)
+            dfdr = np.einsum("zsrc,cq->zsrq", dfdw, self.equilibrium_liquid_inlet.matrix["R"])
+            dr_newton = - np.einsum("zscd,zsd->zsc", np.linalg.pinv(dfdr), f)
+            dw_newton = np.einsum("ij,zsj->zsi", self.equilibrium_liquid_inlet.matrix["R"], dr_newton)
+            dw = lr * dw_newton
+            with np.errstate(divide='ignore', invalid='ignore'):
+                tau = np.nan_to_num(- 0.9 * w / dw, nan=1.0, posinf=1.0, neginf=0.0)
+            tau = 1.0 * (tau <= 0.0) + np.minimum(tau, 1.0) * (tau > 0.0)
+            tau = tau * (w > 0) + 1.0 * (w <= 0)
+            tau = np.min(tau, axis=2, keepdims=True)
+            dw = dw * tau
+            w = w + dw
+            self.LiquidBulk.__mass_fractions_vec2dic__(np.maximum(w, 10 ** (-18)))
+
+            # ...and carry its Heat of Reaction, so that the stabilisation step does not
+            # quietly destroy Energy. In the Isothermal class this correction does not exist
+            # because there is no Energy Balance to violate.
+            self.LiquidBulk.temp_K = self.LiquidBulk.temp_K + np.einsum("zsm,zsm->zs", hR, dw * m_liq_tot[:, :, None]) / (cp_liq * m_liq_tot)
 
             # Append to Profile
             self.LP.temp_K = np.vstack((self.LP.temp_K, self.LiquidBulk.temp_K))
@@ -4484,9 +4821,12 @@ class VaporLiquidEquilibrium_Isothermal(_Stochiometry, Serializer, _LiquidEquili
             specie_converged = np.array(np.abs(dm_newton) < 0.005 * np.abs(m), dtype=np.float32)
             sample_converged = np.min(specie_converged, axis=1)
             converged = np.min(sample_converged, axis=0)
-            converged = (bool(converged) or (epoch > 198)) and (epoch > 0)
+            converged = bool(converged) and (epoch > 0)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "VaporLiquidEquilibrium_Isothermal")
         #print("Epochs: \t" + str(epoch))
         return GasStreamOut, LiquidStreamOut
 
@@ -4678,9 +5018,12 @@ class VaporLiquidEquilibrium_Adiabatic(_Stochiometry, Serializer, _LiquidEquilib
             sample_converged = np.min(specie_converged, axis=1)
             sample_converged = sample_converged * (np.abs(dT_newton) < 10 ** (-2))
             converged = np.min(sample_converged, axis=0)
-            converged = (bool(converged) or (epoch > 198)) and (epoch > 0)
+            converged = bool(converged) and (epoch > 0)
+            converged = bool(converged) or (epoch > _max_epochs(self))
             epoch = epoch + 1
 
+
+        _warn_if_not_converged(self, epoch, sample_converged, "VaporLiquidEquilibrium_Adiabatic")
         #print("Epochs: \t" + str(epoch))
         return GasStreamOut, LiquidStreamOut
 
@@ -4732,8 +5075,11 @@ class VaporLiquidEquilibrium_EquilibriumStages(Serializer):
             converged = np.min(sample_converged, axis=0)
             w_old = 1.0 * w
             y_old = 1.0 * y
+            converged = bool(converged) or (epochs > _max_epochs(self))
             epochs = epochs + 1
 
+
+        _warn_if_not_converged(self, epochs, sample_converged, "VaporLiquidEquilibrium_EquilibriumStages")
         #print(epochs)
 
         return self.GasStreams[self.num_of_stages], self.LiquidStreams[0]
@@ -6194,455 +6540,6 @@ class Column_StructuredPacking_CoCurrent(GasLiquidContactor_PFR_CoCurrent):
 
     def get_corrugation_angle_degree(self):
         return self.corrugation_angle_degree
-
-
-
-# ---------------------------------------------------------------------------------------
-
-class _Recycle_Bin:
-
-
-    class LiquidHeatExchanger_CounterCurrent(_Stochiometry, Serializer, _LiquidEquilibrium, _StreamFunctions):
-
-        def __init__(self, interface_area_m2, volume1_m3=None, volume2_m3=None):
-            self.firstscan = True
-            self.volume1_m3 = 1.8 * 10 ** (-3) * interface_area_m2 if volume1_m3 is None else volume1_m3
-            self.volume2_m3 = 1.8 * 10 ** (-3) * interface_area_m2 if volume2_m3 is None else volume2_m3
-            self.interface_area_m2 = interface_area_m2
-
-        def add_heat_transfer_coefficient_kW_m2K(self, heat_transfer_coefficient_kW_m2K):
-            self._heat_transfer_coefficient_kW_m2K_ = heat_transfer_coefficient_kW_m2K
-
-        def react(self, LiquidStreamIn1, LiquidStreamIn2, lr=0.75, ntu_method=True):
-            if ntu_method:
-                LiquidStreamOut1, LiquidStreamOut2 = self.__react_ntu__(LiquidStreamIn1, LiquidStreamIn2)
-            else:
-                LiquidStreamOut1, LiquidStreamOut2 = self.__react__(LiquidStreamIn1, LiquidStreamIn2, lr=lr)
-            return LiquidStreamOut1, LiquidStreamOut2
-
-        def __react__(self, LiquidStreamIn1, LiquidStreamIn2, lr):
-
-            _, _ = self.__react_ntu__(LiquidStreamIn1, LiquidStreamIn2)
-
-            # Geometry
-
-            self.length1_m = np.ones(shape=self.volume1_m3.shape)  # Assumption
-            self.length2_m = np.ones(shape=self.volume2_m3.shape)  # Assumption
-            self.cross_sectional_area1_m2 = self.volume1_m3 / self.length1_m
-            self.cross_sectional_area2_m2 = self.volume2_m3 / self.length2_m
-            self.dz = 1 / self.num_of_heights
-
-            # Strictly Positive Mass Fractions
-            for id in LiquidStreamIn1.specie.keys():
-                LiquidStreamIn1.specie[id]["Mass Fraction"] = np.maximum(LiquidStreamIn1.specie[id]["Mass Fraction"],
-                                                                         10 ** (-18))
-            LiquidStreamIn1.normalize_mass_fractions()
-
-            for id in LiquidStreamIn2.specie.keys():
-                LiquidStreamIn2.specie[id]["Mass Fraction"] = np.maximum(LiquidStreamIn2.specie[id]["Mass Fraction"],
-                                                                         10 ** (-18))
-            LiquidStreamIn2.normalize_mass_fractions()
-
-            if self.firstscan:
-                self.matrix1 = self.__get_the_matrix__(LiquidStreamIn=LiquidStreamIn1, liq_rxn_insta=True)
-                self.matrix2 = self.__get_the_matrix__(LiquidStreamIn=LiquidStreamIn2, liq_rxn_insta=True)
-
-            self.LiquidStreamIn1 = self.__get_LiquidEquilibrium_reduced__(LiquidStreamIn1, matrix=self.matrix1, lr=lr)
-            self.LiquidStreamIn2 = self.__get_LiquidEquilibrium_reduced__(LiquidStreamIn2, matrix=self.matrix2, lr=lr)
-
-            self.LiquidStream1 = deepcopy(self.LiquidStreamIn1)
-            self.LiquidStream2 = deepcopy(self.LiquidStreamIn2)
-
-            for epoch in range(10):
-
-                # Integrate LiquidStream1 "Upward"
-                self.LiquidStream1 = deepcopy(self.LiquidStreamIn1)
-                for i in range(1, self.num_of_heights):
-                    # Load LiquidStream2 at height = z[i-1]
-                    self.LiquidStream2 = self.__get_slice_from_LiquidProfile__(self.LP2, i - 1, self.LiquidStream2)
-
-                    # Calculate Gradients
-                    dwdz, dTdz = self.__get_gradients_liq1__()
-
-                    # Integrate
-                    # self.LiquidStream1.__mass_fractions_vec2dic__(self.LiquidStream1.__mass_fractions_dic2vec__() + dwdz * dz[:, None])
-                    self.LiquidStream1.temp_K = self.LiquidStream1.temp_K + dTdz * self.dz
-                    # self.LiquidStream1.normalize_mass_fractions()
-
-                    # Update Liquid Profile
-                    self.LP1 = self.__insert_slice_to_LiquidProfile__(self.LP1, i, self.LiquidStream1)
-
-                # Integrate LiquidStream2 "Downward"
-                self.LiquidStream2 = deepcopy(self.LiquidStreamIn2)
-                for i in range(self.num_of_heights - 2, -1, -1):
-                    # Load LiquidStream1 at height = z[i+1]
-                    self.LiquidStream1 = self.__get_slice_from_LiquidProfile__(self.LP1, i + 1, self.LiquidStream1)
-
-                    # Calculate Gradients
-                    dwdz, dTdz = self.__get_gradients_liq2__()
-
-                    # Integrate
-                    # self.LiquidStream2.__mass_fractions_vec2dic__(self.LiquidStream2.__mass_fractions_dic2vec__() + dwdz * dz[:, None])
-                    self.LiquidStream2.temp_K = self.LiquidStream2.temp_K + dTdz * self.dz
-                    # self.LiquidStream2.normalize_mass_fractions()
-
-                    # Update Liquid Profile
-                    self.LP2 = self.__insert_slice_to_LiquidProfile__(self.LP2, i, self.LiquidStream2)
-
-            return self.LiquidStream1, self.LiquidStream2
-
-        def __react_ntu__(self, LiquidStreamIn1, LiquidStreamIn2):
-
-            # self.LP1 = self.__broadcast_to_LiquidProfile__(LiquidStreamIn1, self.num_of_heights)
-            # self.LP2 = self.__broadcast_to_LiquidProfile__(LiquidStreamIn2, self.num_of_heights)
-
-            LiquidStreamOut1 = deepcopy(LiquidStreamIn1)
-            LiquidStreamOut2 = deepcopy(LiquidStreamIn2)
-
-            self.LiquidStream1 = deepcopy(LiquidStreamIn1)
-            self.LiquidStream2 = deepcopy(LiquidStreamIn2)
-
-            for epoch in range(5):
-                cp1 = LiquidStreamIn1.get_solution_heat_capacity_kJ_kgK()
-                cp2 = LiquidStreamIn2.get_solution_heat_capacity_kJ_kgK()
-
-                m1 = LiquidStreamIn1.get_solution_flow_kg_h() / 3600
-                m2 = LiquidStreamIn2.get_solution_flow_kg_h() / 3600
-
-                # "Capacity"
-                C1 = cp1 * m1
-                C2 = cp2 * m2
-                Cmin = np.minimum(C1, C2)
-                Cmax = np.maximum(C1, C2)
-                Cr = Cmin / Cmax
-
-                # Maximum Possible Heat Transferred
-                Qmax = Cmin * (LiquidStreamIn1.temp_K - LiquidStreamIn2.temp_K)
-
-                # Heat Transfer Coefficient
-                # self.LiquidStream1.temp_K = 1.0 * LiquidStreamIn1.temp_K
-                # self.LiquidStream2.temp_K = 1.0 * LiquidStreamOut2.temp_K
-                # kH_left = self._heat_transfer_coefficient_kW_m2K_(self)
-
-                # self.LiquidStream1.temp_K = 1.0 * LiquidStreamOut1.temp_K
-                # self.LiquidStream2.temp_K = 1.0 * LiquidStreamIn2.temp_K
-                # kH_right = self._heat_transfer_coefficient_kW_m2K_(self)
-
-                # Average
-                # kH = (kH_left + kH_right) / 2
-
-                kH = self._heat_transfer_coefficient_kW_m2K_(self)
-
-                # Number of Transfer Units
-                NTU = kH * self.interface_area_m2 / Cmin
-
-                # Actual Heat Transferred
-                effectiveness = (1 - np.exp(-NTU * (1 - Cr))) / (1 - Cr * np.exp(- NTU * (1 - Cr)))
-                Q = effectiveness * Qmax
-
-                # Calculate Outlet Temperatures
-                LiquidStreamOut1.temp_K = LiquidStreamIn1.temp_K - Q / C1
-                LiquidStreamOut2.temp_K = LiquidStreamIn2.temp_K + Q / C2
-                # dT_left = np.abs(LiquidStreamIn1.temp_K - LiquidStreamOut2.temp_K)
-                # dT_right = np.abs(LiquidStreamOut1.temp_K - LiquidStreamIn2.temp_K)
-                # LMTD = (dT_left - dT_right) / (np.log(dT_left) - np.log(dT_right))
-
-            # for i in range(LiquidStreamIn1.temp_K.shape[0]):
-            #    self.LP1.temp_K[:,i] = np.linspace(LiquidStreamIn1.temp_K[i], LiquidStreamOut1.temp_K[i], self.num_of_heights)
-            #    self.LP2.temp_K[:, i] = np.linspace(LiquidStreamOut2.temp_K[i], LiquidStreamIn2.temp_K[i], self.num_of_heights)
-
-            return LiquidStreamOut1, LiquidStreamOut2
-
-        def __get_gradients_liq1__(self):
-            m1 = self.LiquidStream1.get_solution_flow_kg_h() / 3600
-            cp1 = self.LiquidStream1.get_solution_heat_capacity_kJ_kgK()
-            Ae = self.interface_area_m2
-            dT = self.LiquidStream1.get_solution_temp_K() - self.LiquidStream2.get_solution_temp_K()
-            kH = self._heat_transfer_coefficient_kW_m2K_(self)
-            q = -kH * dT
-            Z = 1.0
-            dTdz = (Ae * q) / (m1 * cp1 * Z)
-            dwdz = None
-            return dwdz, dTdz
-
-        def __get_gradients_liq2__(self):
-            m2 = self.LiquidStream2.get_solution_flow_kg_h() / 3600
-            cp2 = self.LiquidStream2.get_solution_heat_capacity_kJ_kgK()
-            Ae = self.interface_area_m2
-            dT = self.LiquidStream1.get_solution_temp_K() - self.LiquidStream2.get_solution_temp_K()
-            kH = self._heat_transfer_coefficient_kW_m2K_(self)
-            q = kH * dT
-            Z = 1.0
-            dTdz = (Ae * q) / (m2 * cp2 * Z)
-            dwdz = None
-            return dwdz, dTdz
-
-        def get_profile_stream1_temp_K(self, sample_index):
-            T = self.LP1.get_solution_temp_K()[:, sample_index]
-            z = np.linspace(0, 1, self.num_of_heights)
-            return T, z
-
-        def get_profile_stream2_temp_K(self, sample_index):
-            T = self.LP2.get_solution_temp_K()[:, sample_index]
-            z = np.linspace(0, 1, self.num_of_heights)
-            return T, z
-
-        def get_profile_stream1_total_vapor_pressure_bara(self):
-            pass
-
-        def get_profile_stream2_total_vapor_pressure_bara(self):
-            pass
-
-        def get_interface_area_m2(self):
-            return self.interface_area_m2
-
-
-    class LiquidCSTR_Batch_DYNAMIC(_Stochiometry, Serializer, _LiquidEquilibrium):
-
-        def __init__(self):
-            self.info = {}
-            self.firstscan = True
-            self.equilibrium_liquid_inlet = LiquidEquilibrium_Adiabatic()
-            self.equilibrium_liquid_outlet = LiquidEquilibrium_Adiabatic()
-
-        def react(self, LiquidBulkInit, step_size_s, terminal_time_s, isothermal=False, lr=0.75):
-
-            # Step Size of Integrator
-            self.step_size_s = step_size_s
-            self.terminal_time_s = terminal_time_s
-
-            # Only Strictly Positive Mass Fractions Allowed
-            for id in LiquidBulkInit.specie.keys():
-                LiquidBulkInit.specie[id]["Mass Fraction"] = np.maximum(LiquidBulkInit.specie[id]["Mass Fraction"],
-                                                                        10 ** (-18))
-            LiquidBulkInit.normalize_mass_fractions()
-
-            # Process Liquid and Gas Inlet Streams
-            self.LiquidBulkInit = self.equilibrium_liquid_inlet.react(LiquidBulkInit, lr=lr)
-
-            if self.firstscan:
-
-                # Extract Molar Masses
-                self.M_liq = np.zeros(shape=(LiquidBulkInit.num_of_species,))
-                for i, id in enumerate(LiquidBulkInit.specie.keys()):
-                    self.M_liq[i] = LiquidBulkInit.get_specie_molar_mass_kg_kmol(id)
-
-                # Matrix or Reaction Stochiometry: Used to Calculate Sensitivity Matrices
-                self.matrix_liq = self.__get_the_matrix__(LiquidStreamIn=LiquidBulkInit, liq_rxn_insta=True)
-
-                # Matrix of Reaction Stochiometry: Used to Calculate Heat of Reactions
-                self.matrix_liq_heat = self.__get_the_matrix__(LiquidStreamIn=LiquidBulkInit,
-                                                               liq_rxn_insta=True,
-                                                               liq_rxn_reversible=True)
-
-                self.firstscan = False
-
-            # Initiate as Inlet
-            self.LiquidBulk = deepcopy(self.LiquidBulkInit)
-            self.LiquidBulk.temp_K = self.LiquidBulkInit.temp_K[None, :]
-            self.LiquidBulk.quantum_kg = self.LiquidBulkInit.quantum_kg[None, :]
-            for id in self.LiquidBulk.specie.keys():
-                self.LiquidBulk.specie[id]["Mass Fraction"] = self.LiquidBulkInit.specie[id]["Mass Fraction"][None, :]
-            for id in self.LiquidBulk.info.keys():
-                self.LiquidBulk.info[id] = self.LiquidBulkInit.info[id][None, :]
-
-            self.LP = deepcopy(self.LiquidBulk)
-            self.t = 0
-            self.LP.time_s = [self.t]
-
-            while self.t < self.terminal_time_s:
-
-                m_liq_tot = self.LiquidBulk.get_solution_quantum_kg()
-                w_liq = self.LiquidBulk.__mass_fractions_dic2vec__()
-                m_liq = w_liq * m_liq_tot[:, :, None]
-                cp_liq = self.LiquidBulk.get_solution_heat_capacity_kJ_kgK()
-                T_liq = self.LiquidBulk.get_solution_temp_K()
-                rho = self.LiquidBulk.get_solution_density_kg_m3()
-                V = m_liq_tot / rho
-
-                # Exothermic Heat [kJ/kmol rxn] of the following reactions
-                # - Liquid Insta Reactions
-                # - Liquid Reversibe Reactions
-                h = np.zeros(shape=(self.LiquidBulk.temp_K.shape[0], self.LiquidBulk.temp_K.shape[1],
-                                    self.LiquidBulk.num_of_rxn_insta + self.LiquidBulk.num_of_rxn_reversible),
-                             dtype=np.float64)
-                for rxn_i, rxn_id in enumerate(self.LiquidBulk.rxn_insta.keys()):
-                    h[:, :, rxn_i] = self.LiquidBulk.get_rxn_insta_exothermic_heat_kJ_kmol(rxn_id)
-                for rxn_i, rxn_id in enumerate(self.LiquidBulk.rxn_reversible.keys()):
-                    h[:, :,
-                    rxn_i + self.LiquidBulk.num_of_rxn_insta] = self.LiquidBulk.get_rxn_reversible_exothermic_heat_kJ_kmol(
-                        rxn_id)
-
-                # Calculate Rate-Reactions in Liquid Phase
-                # [r] = [kmol/m3.s]
-                r_liq = self.LiquidBulk.get_rxn_reversible_rate_kmol_m3s_as_specie_vector()
-
-                # Differential Equations (dm/dz)
-                dw_liq__dt = self.M_liq[None, None, :] * r_liq / rho[:, :, None]  # 1/s = kg/kmol * kmol/m3.s * m3/kg
-
-                # Sensitivity in Liquid Phase (dwdB, dwdT)
-                df1__dw_liq = self.__get_LiquidEquilibrium_dfdw_rxn_insta_loq__(self.LiquidBulk)
-                df2__dw_liq = np.broadcast_to(array=self.matrix_liq["A"][None, None, :, :], shape=(
-                self.LiquidBulk.temp_K.shape[0], self.LiquidBulk.temp_K.shape[1], self.matrix_liq["A"].shape[0],
-                self.matrix_liq["A"].shape[1])).copy()
-                df__dw_liq = np.concatenate((df1__dw_liq, df2__dw_liq), axis=2)
-                H = np.linalg.inv(df__dw_liq)
-                Kw = self.__get_LiquidEquilibrium_Kw__(self.LiquidBulk)
-                dKwdT = self.__get_LiquidEquilibrium_dKwdT__(self.LiquidBulk, Kw)
-                Hr = H[:, :, :, :self.LiquidBulk.num_of_rxn_insta:]
-                dw_liq__db = H[:, :, :, self.LiquidBulk.num_of_rxn_insta::]
-                dw_liq__dT = - np.einsum("zscr,zsr->zsc", Hr, (1 / Kw) * dKwdT)
-
-                # Change in "b-Vector" for Liquid Phase
-                db__dt = np.einsum("bw,zsw->zsb", self.matrix_liq["A"], dw_liq__dt)
-
-                # Iterate Until "Convergence"
-                if isothermal:
-                    dw_liq_at_eq__dt = np.einsum("zswb,zsb->zsw", dw_liq__db, db__dt)
-                    dT_liq__dt = np.zeros(shape=(cp_liq.shape))
-                else:
-                    dw_liq_at_eq__dt = dw_liq__dt
-                    for _ in range(10):
-                        dT_liq__dt = (1 / cp_liq) * np.einsum("zsr,zsr->zs", h,
-                                                              np.einsum("rm,zsm->zsr", self.matrix_liq_heat["R+"],
-                                                                        dw_liq_at_eq__dt))
-                        dw_liq_at_eq__dt = np.einsum("zswb,zsb->zsw", dw_liq__db, db__dt) + np.einsum("zsm,zs->zsm",
-                                                                                                      dw_liq__dT,
-                                                                                                      dT_liq__dt)
-
-                dw_liq__dt = dw_liq_at_eq__dt
-
-                """""""""
-                Now we have obtained following derivatives.
-                1) dm_liq__dz
-                2) dT_liq__dz
-                """""""""
-
-                # Calculate Step Size
-                with np.errstate(divide='ignore', invalid='ignore'):
-                    dt_max_01 = 0.1 * np.min(
-                        np.nan_to_num(w_liq / np.abs(dw_liq__dt), nan=np.inf, posinf=np.inf, neginf=np.inf))
-                with np.errstate(divide='ignore', invalid='ignore'):
-                    dt_max_02 = np.nan_to_num(5 / np.abs(dT_liq__dt), nan=np.inf, posinf=np.inf, neginf=np.inf)[0, 0]
-                dt_max_03 = self.terminal_time_s - self.t
-                dt = np.min(a=[dt_max_01, dt_max_02, dt_max_03, self.step_size_s])
-
-                # Integrate
-                dw_liq = dw_liq__dt * dt
-                dT_liq = dT_liq__dt * dt
-
-                self.LiquidBulk.temp_K = self.LiquidBulk.temp_K + dT_liq
-                self.LiquidBulk.quantum_kg = self.LiquidBulk.quantum_kg + 0
-                self.LiquidBulk.__mass_fractions_vec2dic__(w=w_liq + dw_liq)
-                self.t = self.t + dt
-
-                # Append to Profile
-                self.LP.temp_K = np.vstack((self.LP.temp_K, self.LiquidBulk.temp_K))
-                self.LP.quantum_kg = np.vstack((self.LP.quantum_kg, self.LiquidBulk.quantum_kg))
-                for id in self.LiquidBulk.specie.keys():
-                    self.LP.specie[id]["Mass Fraction"] = np.vstack(
-                        (self.LP.specie[id]["Mass Fraction"], self.LiquidBulk.specie[id]["Mass Fraction"]))
-                for id in self.LiquidBulk.info.keys():
-                    self.LP.info[id] = np.vstack((self.LP.info[id], self.LiquidBulk.info[id]))
-                self.LP.time_s.append(self.t)
-
-            # From List to Numpy Array
-            self.LP.time_s = np.array(self.LP.time_s)
-            self.LiquidBulk = deepcopy(self.LP)
-            del self.LP
-
-            # Return Result
-            self.LiquidBulkOut = deepcopy(LiquidBulkInit)
-            self.LiquidBulkOut.temp_K = self.LiquidBulk.temp_K[-1, :]
-            self.LiquidBulkOut.quantum_kg = self.LiquidBulk.quantum_kg[-1, :]
-            for id in self.LiquidBulkOut.specie.keys():
-                self.LiquidBulkOut.specie[id]["Mass Fraction"] = self.LiquidBulk.specie[id]["Mass Fraction"][-1, :]
-            for id in self.LiquidBulkOut.info.keys():
-                self.LiquidBulkOut.info[id] = self.LiquidBulk.info[id][-1, :]
-
-            return self.LiquidBulkOut
-
-
-    def GasBulkSum(bulks):
-
-        GasBulkOut = deepcopy(bulks[0])
-        GasBulkOut.temp_K = 0
-        GasBulkOut.quantum_kmol = 0
-
-        for bulk in bulks:
-            GasBulkOut.quantum_kmol = GasBulkOut.quantum_kmol + np.abs(bulk.quantum_kmol)
-
-        for id in bulks[0].specie.keys():
-            n = 0
-            for bulk in bulks:
-                n = n + bulk.get_specie_quantum_kmol(id=id)
-            GasBulkOut.specie[id]["Molar Fraction"] = n / GasBulkOut.quantum_kmol
-
-        for bulk in bulks:
-            T = bulk.temp_K
-            r = np.abs(bulk.quantum_kmol) / GasBulkOut.quantum_kmol
-            GasBulkOut.temp_K = GasBulkOut.temp_K + r * T
-
-        GasBulkOut.normalize_molar_fractions()
-        return GasBulkOut
-
-
-    class GasBulk(_Gas):
-
-        def __init__(self):
-            super().__init__()
-            self.quantum_kmol = None
-
-        def set_gas_quantum_kmol(self, value):
-            self.amount_kmol = value
-
-        def get_gas_quantum_kmol(self):
-            return self.amount_kmol
-
-        def get_gas_quantum_kg(self):
-            m = 0
-            for id in self.specie.keys():
-                y = self.get_specie_molar_fraction(id=id)
-                M = self.get_specie_molar_mass_kg_kmol(id=id)
-                m = m + y * M * self.get_gas_quantum_kmol()
-            return m
-
-        def get_specie_quantum_kmol(self, id):
-            return self.get_gas_quantum_kmol() * self.get_specie_molar_fraction(id=id)
-
-        def get_specie_quantum_kg(self, id):
-            return self.get_specie_quantum_kmol(id=id) * self.get_specie_molar_mass_kg_kmol(id=id)
-
-
-
-
-
-    def LiquidBulkSum(bulks):
-
-        LiquidBulkOut = deepcopy(streams[0])
-        LiquidBulkOut.temp_K = 0
-        LiquidBulkOut.quantum_kg = 0
-
-        for bulk in bulks:
-            LiquidStreamBulk.quantum_kg = LiquidBulkOut.quantum_kg + np.abs(bulk.quantum_kg)
-
-        for id in bulks[0].specie.keys():
-            m = 0
-            for bulk in bulkss:
-                if id in bulk.specie.keys():
-                    m = m + bulk.get_specie_quantum_kg(id=id)
-            LiquidBulkOut.specie[id]["Mass Fraction"] = m / LiquidBulkOut.quantum_kg
-
-        for bulk in bulks:
-            T = bulk.temp_K
-            r = np.abs(bulk.quantum_kg) / LiquidBulkOut.quantum_kg
-            LiquidBulkOut.temp_K = LiquidBulkOut.temp_K + r * T
-
-        LiquidBulkOut.normalize_mass_fractions()
-        return LiquidBulkOut
-
-
-
 
 
 
