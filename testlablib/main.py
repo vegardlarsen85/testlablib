@@ -1514,7 +1514,7 @@ class GasStream(_Gas):
     """
     A flowing gas stream: composition, temperature, pressure and molar flow.
 
-    This is the gas counterpart of :class:`LiquidStream`, and the object that every gas
+    This is the gas counterpart of `LiquidStream`, and the object that every gas
     unit operation takes in and hands back. It carries no volume and no residence time of
     its own - it is a snapshot of a stream at one point in a flowsheet.
 
@@ -1555,41 +1555,37 @@ class GasStream(_Gas):
     --------
     A flue gas at two different CO2 loadings, solved as two samples in one object.
 
-    >>> import numpy as np
-    >>> from testlablib import testlablib as lab
-    >>> gas = lab.GasStream()
-    >>> gas.add_specie(id="CO2", molar_mass_kg_kmol=44, charge=0)
-    >>> gas.add_specie(id="N2", molar_mass_kg_kmol=28, charge=0)
-    >>> gas.add_specie(id="H2O", molar_mass_kg_kmol=18, charge=0)
-    >>> gas.set_specie_molar_fraction(id="CO2", value=np.array([0.04, 0.08]))
-    >>> gas.set_specie_molar_fraction(id="N2", value=np.array([0.90, 0.86]))
-    >>> gas.set_specie_molar_fraction(id="H2O", value=np.array([0.06, 0.06]))
-    >>> gas.normalize_molar_fractions()
-    array([1., 1.])
-    >>> gas.set_gas_temp_K(value=np.array([400.0, 400.0]))
-    >>> gas.set_gas_pressure_bara(value=np.array([1.013, 1.013]))
-    >>> gas.set_gas_flow_kmol_h(value=np.array([100.0, 100.0]))
+    ```python
+    import numpy as np
+    from testlablib import testlablib as lab
 
-    Ideal gas molarity and the resulting density:
+    gas = lab.GasStream()
 
-    >>> np.round(gas.get_gas_molarity_kmol_m3(), 4)
-    array([0.0305, 0.0305])
-    >>> np.round(gas.get_gas_density_kg_m3(), 4)
-    array([0.8541, 0.8736])
+    gas.add_specie(id="CO2", molar_mass_kg_kmol=44, charge=0)
+    gas.add_specie(id="N2", molar_mass_kg_kmol=28, charge=0)
+    gas.add_specie(id="H2O", molar_mass_kg_kmol=18, charge=0)
 
-    Both samples carry 100 kmol/h, but not the same mass:
+    gas.set_specie_molar_fraction(id="CO2", value=np.array([0.04, 0.08]))
+    gas.set_specie_molar_fraction(id="N2", value=np.array([0.90, 0.86]))
+    gas.set_specie_molar_fraction(id="H2O", value=np.array([0.06, 0.06]))
+    gas.normalize_molar_fractions()
 
-    >>> np.round(gas.get_gas_flow_kg_h(), 2)
-    array([2804., 2868.])
-    >>> np.round(gas.get_specie_flow_kg_h(id="CO2"), 2)
-    array([176., 352.])
+    gas.set_gas_temp_K(value=np.array([400.0, 400.0]))
+    gas.set_gas_pressure_bara(value=np.array([1.013, 1.013]))
+    gas.set_gas_flow_kmol_h(value=np.array([100.0, 100.0]))
+    ```
 
-    Analyser units, reported on a dry basis as an instrument would:
+    Reading it back. Both samples carry 100 kmol/h, but not the same mass, and the
+    analyser values are on a dry basis as an instrument would report them.
 
-    >>> np.round(gas.get_specie_ppm_dry(id="CO2", water_id="H2O"), 0)
-    array([42553., 85106.])
-    >>> np.round(gas.get_specie_pressure_bara(id="CO2"), 5)
-    array([0.04052, 0.08104])
+    ```python
+    gas.get_gas_molarity_kmol_m3()                    # [0.030461  0.030461]  kmol/m3
+    gas.get_gas_density_kg_m3()                       # [0.854117  0.873612]  kg/m3
+    gas.get_gas_flow_kg_h()                           # [2804.     2868.   ]  kg/h
+    gas.get_specie_flow_kg_h(id="CO2")                # [ 176.      352.   ]  kg/h
+    gas.get_specie_pressure_bara(id="CO2")            # [0.04052   0.08104 ]  bara
+    gas.get_specie_ppm_dry(id="CO2", water_id="H2O")  # [42553.    85106.  ]  ppm
+    ```
 
     Notes
     -----
